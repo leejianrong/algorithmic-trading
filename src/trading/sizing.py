@@ -21,6 +21,7 @@ from trading.types import Order, Portfolio, Side, TargetWeight
 # precision are dropped as dust rather than emitting a no-op order.
 SHARE_PRECISION = 6
 _DUST = 10.0**-SHARE_PRECISION
+_EXIT_NOISE = 1e-12  # above float noise, below any real quantity step
 
 
 def size(
@@ -65,6 +66,16 @@ def _size_one(
     desired = target.weight * equity / price
     current = portfolio.position(target.symbol).qty
     delta = round(desired - current, SHARE_PRECISION)
+
+    # A full exit sells exactly what is held. Rounding to SHARE_PRECISION can push
+    # the order a hair *past* a holding that has more decimals than the equity
+    # convention (crypto trades to 9), which the broker then refuses as an oversell
+    # and the strategy silently stays long; it also drops a sub-dust residue the
+    # position can then never leave (ADR-0058 section 8, ALG-89). The tolerance
+    # keeps float noise on an equity holding (0.1 + 0.2) on the old rounding path,
+    # so equity output is byte-identical.
+    if target.weight <= 0.0 and current > 0.0 and abs(-delta - current) > _EXIT_NOISE:
+        return Order(target.symbol, Side.SELL, current)
 
     if delta > _DUST:
         return Order(target.symbol, Side.BUY, delta)

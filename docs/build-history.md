@@ -1650,3 +1650,11 @@ If code and prose disagree, the code wins — update the prose.
   in 16/21 (median -11.7%), **not stronger for bigger pops**, with violent right tails (CRWV
   +326%, CRCL +90%). Offer prices are unverified and the set is hindsight-picked. Alpaca paper
   keys have options Level 3; whether a funded **live** account exists is an open owner to-do.
+- **A full exit sells exactly what is held (2026-12-12, ADR-0087, ALG-89):** `sizing` rounded a
+  full-exit target to 6 decimals, which could push a 9-decimal crypto holding's SELL past what
+  was held; the simulated broker refused it as an oversell and the strategy silently stayed
+  long (the live broker already trimmed it). A target of 0 on a held position now sells
+  exactly the holding, including a sub-dust residue. Float noise keeps equity on the old path;
+  equity artifacts hashed byte-identical on four strategies. Also this day: a lockfile bump
+  (filelock, soupsieve, pillow) cleared the `security` check that was failing every PR, and
+  the crypto research pass 2 scope was pre-registered (`docs/crypto-research-pass-2-scope-2026-12-09.md`).

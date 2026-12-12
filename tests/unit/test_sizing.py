@@ -58,3 +58,32 @@ def test_multi_symbol_equal_weight_rebalance() -> None:
         {"AAA": 10.0, "BBB": 100.0},
     )
     assert orders == [Order("AAA", Side.BUY, 50.0), Order("BBB", Side.BUY, 5.0)]
+
+
+# --- ALG-89: a full exit must never be rounded past what is held ---------------
+
+
+def test_full_exit_never_oversells_a_nine_decimal_holding() -> None:
+    # ADR-0058's measured example: held 13.33898895 (crypto trades to 9 decimals),
+    # the 6-dp rounding asked for 13.338989 and the exit was blocked as an oversell.
+    held = 13.33898895
+    pf = Portfolio(cash=0.0, positions={"BTC/USD": Position("BTC/USD", qty=held, avg_price=10.0)})
+    orders = size([TargetWeight("BTC/USD", 0.0)], pf, {"BTC/USD": 10.0})
+    assert orders == [Order("BTC/USD", Side.SELL, held)]
+
+
+def test_full_exit_sells_a_sub_dust_residue() -> None:
+    # A residue below the 1e-6 dust floor used to be dropped, leaving the
+    # position held forever; a full exit must close it.
+    position = Position("SOL/USD", qty=3.97e-7, avg_price=10.0)
+    pf = Portfolio(cash=0.0, positions={"SOL/USD": position})
+    orders = size([TargetWeight("SOL/USD", 0.0)], pf, {"SOL/USD": 10.0})
+    assert orders == [Order("SOL/USD", Side.SELL, 3.97e-7)]
+
+
+def test_full_exit_of_an_equity_holding_is_unchanged_by_float_noise() -> None:
+    # 0.1 + 0.2 != 0.3 in floats; the equity path must still round as before.
+    held = 0.1 + 0.2
+    pf = Portfolio(cash=0.0, positions={"AAA": Position("AAA", qty=held, avg_price=10.0)})
+    orders = size([TargetWeight("AAA", 0.0)], pf, {"AAA": 10.0})
+    assert orders == [Order("AAA", Side.SELL, 0.3)]
