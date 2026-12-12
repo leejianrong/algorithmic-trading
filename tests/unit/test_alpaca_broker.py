@@ -740,3 +740,55 @@ class TestVenueRefusalAtSubmit:
         assert result.fills == []
         assert result.rejections
         assert all("wash trade" in reason for (_order, reason) in result.rejections)
+
+
+# --- ALG-96: a transient read failure must not end the session -------------------
+
+
+class _FlakyReads(FakeAlpacaClient):
+    """A client whose idempotent reads fail ``failures`` times, then answer."""
+
+    def __init__(self, error: Exception, failures: int) -> None:
+        super().__init__(cash=5_000.0)
+        self._error = error
+        self.failures = failures
+        self.account_calls = 0
+
+    def get_account(self):  # type: ignore[no-untyped-def]
+        self.account_calls += 1
+        if self.failures > 0:
+            self.failures -= 1
+            raise self._error
+        return super().get_account()
+
+
+def test_a_transient_read_failure_is_retried_with_backoff() -> None:
+    client = _FlakyReads(ConnectionResetError("reset by peer"), failures=2)
+    clock = _clock()
+    broker = AlpacaBroker(client, clock=clock)  # reconciles up front: fails twice, then works
+    assert broker.portfolio.cash == pytest.approx(5_000.0)
+    assert client.account_calls == 3
+    assert len(clock.sleep_calls) == 2  # it waited between attempts, never really slept
+
+
+def test_a_persistent_read_failure_still_propagates() -> None:
+    client = _FlakyReads(ConnectionResetError("down"), failures=99)
+    with pytest.raises(ConnectionResetError):
+        AlpacaBroker(client, clock=_clock())
+    assert client.account_calls == 4  # bounded: one try plus three retries
+
+
+def test_a_non_transient_read_failure_is_not_retried() -> None:
+    client = _FlakyReads(RuntimeError("bad credentials"), failures=99)
+    with pytest.raises(RuntimeError):
+        AlpacaBroker(client, clock=_clock())
+    assert client.account_calls == 1
+
+
+def test_a_transient_submit_failure_is_never_retried() -> None:
+    # submit_order is not idempotent: a reset may mean the order *was* placed.
+    client = FakeAlpacaClient({"AAA": _series("AAA", [100.0])}, cash=10_000.0)
+    client.set_submit_failure("AAA", ConnectionResetError("reset"))
+    broker = AlpacaBroker(client, clock=_clock())
+    with pytest.raises(ConnectionResetError):
+        broker.submit(Order("AAA", Side.BUY, 1.0))
