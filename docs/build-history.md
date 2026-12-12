@@ -1676,3 +1676,8 @@ If code and prose disagree, the code wins — update the prose.
   an additive `warmup` block (`bars`, and `first`/`last` when any were primed), so a reader can
   tell whether the first trades had a full indicator window. Omitted for backtests and `--once`,
   bytes unchanged; `RESULT_SCHEMA_VERSION` stays 1. **Not built:** a dashboard panel for it.
+- **Host for the paper trader is the owner's always-on PC, not a VPS (2026-12-12, ALG-53):**
+  `docs/pc-host.md` records the machine's state (GNOME idle-suspend off and linger on, but the
+  sleep targets are not masked), the one-time sudo command to mask them, a credentials-file
+  convention, and a **draft, deliberately not enabled** systemd unit. Auto-restart stays blocked on
+  ALG-51/ALG-50 (process-local duplicate guard; unverified `paper_state.json` resume).
