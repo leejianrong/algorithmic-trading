@@ -1662,3 +1662,7 @@ If code and prose disagree, the code wins — update the prose.
   `get_account` / `list_positions` / `get_order` retry an `OSError` three times (1s, 2s, 4s)
   before propagating. `submit_order` is deliberately not retried (a reset may mean the order was
   placed), so a transient submit failure can still end a session: the remaining gap.
+- **`paper --param` (2026-12-12, ALG-62):** `paper` takes the same repeatable, single-valued
+  `--param name=value` as `backtest`, through the same parser, so a live session can run a sweep
+  winner's parameters (e.g. `cross_sectional`'s `rebalance_days`, which could not be lowered live).
+  Recorded as `strategy_params` in `result.json`, omitted when no `--param` is given.
