@@ -1993,6 +1993,16 @@ def paper(
         "--hypothesis",
         help=HYPOTHESIS_HELP,
     ),
+    param: list[str] = typer.Option(
+        [],
+        "--param",
+        "-p",
+        help=(
+            "Repeatable strategy constructor override: name=value (e.g. rebalance_days=5). "
+            "One value per name, parsed exactly as `backtest --param`. Unset names keep "
+            "the shipped defaults."
+        ),
+    ),
     cache_dir: Path = typer.Option(Path(".cache/data"), "--cache-dir"),
     out: Path = typer.Option(Path("results/paper"), "--out", help="Result directory."),
 ) -> None:
@@ -2013,11 +2023,7 @@ def paper(
     # discovered only once the operator finally stops it.
     _check_bootstrap_options(bootstrap=bootstrap, resamples=bootstrap_resamples)
 
-    try:
-        strat = get_strategy(strategy)
-    except KeyError as exc:
-        typer.echo(f"error: {exc}", err=True)
-        raise typer.Exit(2) from exc
+    strat, strat_params = _build_strategy_from_params(strategy, param)
 
     try:
         risk = _build_risk(
@@ -2338,6 +2344,7 @@ def paper(
             significance=significance,
             stop=(session.stop.reason, session.stop.detail) if session.stop else None,
             divergence=divergence_block,
+            strategy_params=strat_params,
         )
 
         # Appended whether or not --bootstrap ran: the ledger's own bookkeeping is
@@ -2466,7 +2473,7 @@ def _build_strategy_from_params(
     multi = [name for name, values in grid.items() if len(values) != 1]
     if multi:
         typer.echo(
-            f"error: backtest --param takes a single value per name; {', '.join(multi)} "
+            f"error: --param takes a single value per name; {', '.join(multi)} "
             "has several (use `trading sweep` to search a grid)",
             err=True,
         )
