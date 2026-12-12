@@ -1666,3 +1666,9 @@ If code and prose disagree, the code wins — update the prose.
   `--param name=value` as `backtest`, through the same parser, so a live session can run a sweep
   winner's parameters (e.g. `cross_sectional`'s `rebalance_days`, which could not be lowered live).
   Recorded as `strategy_params` in `result.json`, omitted when no `--param` is given.
+- **Two silent traps closed (2026-12-12, ALG-45, ALG-60):** `backtest` now warns before a
+  differently-named `--out` overwrites a `result.json` already in that directory (`--out` names
+  only the CSV; the file stays `result.json` because the dashboard and ~20 tests rely on it, and
+  a rename was tried and reverted for that reason), and its help says so. A tests/conftest.py guard
+  makes `pytest <integration file>` fail with the right incantation instead of passing with 0
+  tests collected.

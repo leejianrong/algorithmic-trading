@@ -167,3 +167,30 @@ class TestParityWithSweep:
         result = _backtest(bt, "--param", f"fast={fast}", "--param", f"slow={slow}")
         assert result.exit_code == 0, result.output
         assert _sharpe(bt) == pytest.approx(sweep_sharpe, abs=1e-6)
+
+
+class TestSharedResultJsonIsNotSilent:
+    """ALG-45: --out names the CSV, but result.json is shared by the whole directory."""
+
+    @staticmethod
+    def _run(out: Path) -> Result:
+        return runner.invoke(
+            app,
+            [
+                "backtest", "-s", "sma_crossover", "--symbols", "AAA,BBB",
+                "--source", "synthetic", "--seed", "5", "--out", str(out), *_RANGE,
+            ],
+        )  # fmt: skip
+
+    def test_a_second_named_run_in_one_directory_warns_before_overwriting(
+        self, tmp_path: Path
+    ) -> None:
+        assert "overwriting" not in self._run(tmp_path / "a.csv").output
+        second = self._run(tmp_path / "b.csv")
+        assert second.exit_code == 0
+        assert "overwriting" in second.output
+        assert str(tmp_path / "result.json") in second.output
+
+    def test_the_default_name_stays_quiet(self, tmp_path: Path) -> None:
+        self._run(tmp_path / "equity_curve.csv")
+        assert "overwriting" not in self._run(tmp_path / "equity_curve.csv").output

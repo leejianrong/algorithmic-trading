@@ -1470,7 +1470,14 @@ def backtest(
         False, "--plot/--no-plot", help="Also write an equity_curve.png next to the CSV."
     ),
     cache_dir: Path = typer.Option(Path(".cache/data"), "--cache-dir"),
-    out: Path = typer.Option(Path("results/equity_curve.csv"), "--out"),
+    out: Path = typer.Option(
+        Path("results/equity_curve.csv"),
+        "--out",
+        help=(
+            "Equity CSV path. result.json is written to the same DIRECTORY (not named after "
+            "the CSV), so give each run its own directory."
+        ),
+    ),
 ) -> None:
     """Backtest a strategy over adjusted daily bars (real or synthetic)."""
     start = _parse_date("--from", from_)
@@ -1700,6 +1707,14 @@ def backtest(
         )
 
     result_json = out.parent / "result.json"
+    if out.name != "equity_curve.csv" and result_json.exists():
+        # --out names only the CSV; result.json (what `dashboard` reads) is shared by
+        # every run writing into this directory, so a second named run replaces it (ALG-45).
+        typer.echo(
+            f"warning: overwriting {result_json}; --out names only the CSV, so runs sharing "
+            "a directory share result.json. Use one directory per run.",
+            err=True,
+        )
     write_result_json(
         result,
         result_json,
