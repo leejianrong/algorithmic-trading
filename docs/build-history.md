@@ -1658,3 +1658,7 @@ If code and prose disagree, the code wins — update the prose.
   equity artifacts hashed byte-identical on four strategies. Also this day: a lockfile bump
   (filelock, soupsieve, pillow) cleared the `security` check that was failing every PR, and
   the crypto research pass 2 scope was pre-registered (`docs/crypto-research-pass-2-scope-2026-12-09.md`).
+- **Broker reads survive a network blip (2026-12-12, ADR-0088, ALG-96):** `AlpacaBroker`'s
+  `get_account` / `list_positions` / `get_order` retry an `OSError` three times (1s, 2s, 4s)
+  before propagating. `submit_order` is deliberately not retried (a reset may mean the order was
+  placed), so a transient submit failure can still end a session: the remaining gap.

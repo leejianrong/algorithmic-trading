@@ -21,6 +21,7 @@ be driven through the timeout branch deterministically under
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import timedelta
 
@@ -67,6 +68,15 @@ _MAX_ROUNDING_OVERSELL = 0.5 * 10.0**-SHARE_PRECISION
 # on a subsequent on_bar, reconciling once the venue reports the fill (ADR-0020).
 DEFAULT_POLL_TIMEOUT = timedelta(seconds=30)
 DEFAULT_POLL_INTERVAL = timedelta(seconds=2)
+
+# Reads are idempotent, so a transient transport failure on one is retried (ADR-0088).
+# Four tries with a doubling wait (1s, 2s, 4s) rides out a reset or a brief outage
+# without hiding a real one: past that the error propagates as before.
+_READ_RETRY_WAITS: tuple[timedelta, ...] = (
+    timedelta(seconds=1),
+    timedelta(seconds=2),
+    timedelta(seconds=4),
+)
 
 
 class AlpacaBroker:
@@ -347,7 +357,7 @@ class AlpacaBroker:
         """
         deadline = self._clock.now() + self._poll_timeout
         while True:
-            current = self._client.get_order(order_id)
+            current = self._read(self._client.get_order, order_id)
             if current.status in TERMINAL_STATUSES:
                 return current
             if self._clock.now() >= deadline:
@@ -397,11 +407,34 @@ class AlpacaBroker:
         from :meth:`~trading.data.alpaca_client.AlpacaClient.list_positions`, never
         from a local simulation.
         """
-        account = self._client.get_account()
+        account = self._read(self._client.get_account)
         positions = {
             snapshot.symbol: Position(
                 symbol=snapshot.symbol, qty=snapshot.qty, avg_price=snapshot.avg_price
             )
-            for snapshot in self._client.list_positions()
+            for snapshot in self._read(self._client.list_positions)
         }
         return Portfolio(cash=account.cash, positions=positions)
+
+    def _read[**P, T](self, call: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:
+        """Run an idempotent read, retrying a transient transport failure (ADR-0088).
+
+        Transient means ``OSError``: a raw ``ConnectionResetError``, a ``TimeoutError``,
+        and the ``requests`` connection/timeout errors the SDK passes through all are.
+        A credential, rate-limit or API error is not, and propagates at once. After the
+        last retry the original error propagates, so a real outage still ends the session
+        loudly. **Never used for ``submit_order``**: a reset there may mean the order *was*
+        placed, and resending it could double the position.
+        """
+        for wait in _READ_RETRY_WAITS:
+            try:
+                return call(*args, **kwargs)
+            except OSError as exc:
+                logger.warning(
+                    "transient %s on %s; retrying in %.0fs",
+                    type(exc).__name__,
+                    getattr(call, "__name__", "read"),
+                    wait.total_seconds(),
+                )
+                self._clock.sleep_until(self._clock.now() + wait)
+        return call(*args, **kwargs)
