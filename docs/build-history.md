@@ -1672,3 +1672,7 @@ If code and prose disagree, the code wins — update the prose.
   a rename was tried and reverted for that reason), and its help says so. A tests/conftest.py guard
   makes `pytest <integration file>` fail with the right incantation instead of passing with 0
   tests collected.
+- **Warmup recorded in `result.json` (2026-12-12, ALG-64):** a `--live` session's result now has
+  an additive `warmup` block (`bars`, and `first`/`last` when any were primed), so a reader can
+  tell whether the first trades had a full indicator window. Omitted for backtests and `--once`,
+  bytes unchanged; `RESULT_SCHEMA_VERSION` stays 1. **Not built:** a dashboard panel for it.
