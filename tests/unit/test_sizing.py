@@ -75,7 +75,8 @@ def test_full_exit_never_oversells_a_nine_decimal_holding() -> None:
 def test_full_exit_sells_a_sub_dust_residue() -> None:
     # A residue below the 1e-6 dust floor used to be dropped, leaving the
     # position held forever; a full exit must close it.
-    pf = Portfolio(cash=0.0, positions={"SOL/USD": Position("SOL/USD", qty=3.97e-7, avg_price=10.0)})
+    position = Position("SOL/USD", qty=3.97e-7, avg_price=10.0)
+    pf = Portfolio(cash=0.0, positions={"SOL/USD": position})
     orders = size([TargetWeight("SOL/USD", 0.0)], pf, {"SOL/USD": 10.0})
     assert orders == [Order("SOL/USD", Side.SELL, 3.97e-7)]
 
