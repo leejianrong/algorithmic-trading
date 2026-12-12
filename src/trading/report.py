@@ -44,7 +44,7 @@ import csv
 import json
 from collections.abc import Mapping
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -873,6 +873,7 @@ def result_to_dict(
     divergence: Mapping[str, object] | None = None,
     strategy_params: Mapping[str, object] | None = None,
     stop: tuple[str, str] | None = None,
+    warmup: Mapping[str, object] | None = None,
 ) -> dict[str, Any]:
     """Build the canonical, JSON-serializable dict describing a completed run.
 
@@ -975,6 +976,9 @@ def result_to_dict(
                            "correlation": float | null, "information_ratio": float | null},
             "notes": list[str]
           }   # present only when the caller supplied a DiversifiedBaselineReport
+          "warmup": {       # ADR-0042/ALG-64, additive; KEY OMITTED unless a --live session
+            # {"bars": int, "first": iso, "last": iso}; first/last absent when bars == 0
+          },
           "divergence": {   # ADR-0086, additive; KEY OMITTED ENTIRELY unless paper --divergence
             # divergence.divergence_to_dict: price_notion, modelled_*_bps, comparable,
             # min_samples, conclusive, verdict, mean/median/max/stdev_realized_bps,
@@ -1208,7 +1212,19 @@ def result_to_dict(
     # absent, so a backtest's bytes never move.
     if stop is not None:
         payload["stop"] = {"reason": stop[0], "detail": stop[1]}
+    # ``--live`` sessions only (ADR-0042, ALG-64): how many bars were primed as history
+    # and over what span, so a reader can judge whether the first trades had a full
+    # indicator window. Omitted entirely otherwise, so every other run keeps its bytes.
+    if warmup is not None:
+        payload["warmup"] = dict(warmup)
     return payload
+
+
+def warmup_block(bars: int, span: tuple[datetime, datetime] | None) -> dict[str, object]:
+    """The ``warmup`` block: bars primed, and first/last timestamp when there were any."""
+    if span is None:
+        return {"bars": bars}
+    return {"bars": bars, "first": span[0].isoformat(), "last": span[1].isoformat()}
 
 
 def write_result_json(
@@ -1231,6 +1247,7 @@ def write_result_json(
     divergence: Mapping[str, object] | None = None,
     strategy_params: Mapping[str, object] | None = None,
     stop: tuple[str, str] | None = None,
+    warmup: Mapping[str, object] | None = None,
 ) -> None:
     """Serialize ``result`` via :func:`result_to_dict` and write it to ``path``.
 
@@ -1255,6 +1272,7 @@ def write_result_json(
         divergence=divergence,
         strategy_params=strategy_params,
         stop=stop,
+        warmup=warmup,
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w") as fh:

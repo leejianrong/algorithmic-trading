@@ -219,6 +219,7 @@ from trading.metrics import compute as compute_metrics
 from trading.report import (
     summarize,
     summarize_significance,
+    warmup_block,
     write_equity_csv,
     write_equity_png,
     write_result_json,
@@ -2360,6 +2361,7 @@ def paper(
             stop=(session.stop.reason, session.stop.detail) if session.stop else None,
             divergence=divergence_block,
             strategy_params=strat_params,
+            warmup=warmup_block(session.warmup_bars, session.warmup_span) if live else None,
         )
 
         # Appended whether or not --bootstrap ran: the ledger's own bookkeeping is
