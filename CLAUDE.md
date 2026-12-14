@@ -40,8 +40,10 @@ uv run pytest tests/unit/test_types.py::TestPortfolioAccounting   # one test
 ```
 
 Optional extras: `plot`, `dashboard` (`uv sync --extra dashboard`), `alpaca`
-(`uv sync --extra alpaca` + `ALPACA_API_KEY`/`ALPACA_SECRET_KEY`, paper only; see
-`.env.example`). CI type-checks twice, the second time with `alpaca` installed.
+(`uv sync --extra alpaca` + `ALPACA_API_KEY`/`ALPACA_SECRET_KEY`, paper only; keys live in
+Dopbase `algorithmic-trading/paper`, so add `PAPER_DOPBASE_ENV=algorithmic-trading/paper` to
+the `make paper-*` targets, or see `.env.example`). CI type-checks twice, the second time
+with `alpaca` installed.
 
 Live paper session (needs `alpaca` extra + paper creds): `make paper-preflight`,
 `make paper-dryrun`, `make paper-live`, `make paper-stop`, `make paper-status`.

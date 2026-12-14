@@ -1736,3 +1736,8 @@ upper bound, as `crypto10` is.
 `report.summarize_monte_carlo` had no caller in `src/`, `tests/` or docs (vulture at 60%
 confidence, then grepped): deleted. The other vulture hits are typer commands, test
 fakes, and fee helpers that tests exercise; left alone.
+
+## 2026-12-14 — Docs: point CLAUDE.md and .env.example at Dopbase
+
+The credential path changed in #142; the agent brief and `.env.example` still described
+only the `.env` route. Both now name Dopbase first and keep the file route as a fallback.
