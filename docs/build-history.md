@@ -1710,3 +1710,13 @@ round trip costs exactly the fees. Verified red by removing the commission deduc
 Measured baseline: 95% (5828 statements, 313 missed). Deliberately not a CI gate: the
 floor is a tripwire for local runs, and a coverage number does not say the tests assert
 anything. pytest-cov stays in the dev group, now used.
+
+## 2026-12-14 — `rejections` on the Broker protocol (ALG-35)
+
+`Broker.rejections -> list[tuple[Order, str]]` is now part of the protocol, so a broker
+storing another shape (the PR #37 bug: `(str, str)`) is a mypy error, not a late
+`AttributeError`. `Engine` reads it directly instead of through `getattr`;
+`ShadowBroker.rejections` passes the live list through. Removed the one test whose fake
+broker deliberately lacked `rejections` (no longer a valid Broker). Remaining
+`getattr(self._guardrails, ...)` reads (halt_reason, last_reason) are untouched: guardrails
+have no protocol yet.

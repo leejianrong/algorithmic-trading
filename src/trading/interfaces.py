@@ -63,6 +63,16 @@ class Broker(Protocol):
         """The broker's authoritative cash and positions."""
         ...
 
+    @property
+    def rejections(self) -> list[tuple[Order, str]]:
+        """Every order this broker refused so far, as ``(order, reason)``, in order.
+
+        Append-only for the life of the broker; the engine reads the tail it did
+        not see before a call (ADR-0044). On the protocol so a broker that stores
+        another shape is a type error rather than a late ``AttributeError``.
+        """
+        ...
+
     def submit(self, order: Order) -> None:
         """Queue an order for execution on the next bar."""
         ...

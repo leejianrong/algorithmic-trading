@@ -506,14 +506,11 @@ class ShadowBroker:
     def rejections(self) -> list[tuple[Order, str]]:
         """The live broker's rejection list, unchanged.
 
-        :class:`~trading.engine.Engine` reads this through ``getattr`` and merges it
+        :class:`~trading.engine.Engine` reads this off the ``Broker`` protocol and merges it
         into ``BacktestResult.rejections`` (ADR-0036); passing the live list straight
         through is what keeps a wrapped run identical to an unwrapped one.
         """
-        live_rejections = getattr(self._live, "rejections", None)
-        if isinstance(live_rejections, list):
-            return cast("list[tuple[Order, str]]", live_rejections)
-        return []
+        return self._live.rejections
 
     def submit(self, order: Order) -> None:
         """Place ``order`` on the live broker, then record it for comparison.
