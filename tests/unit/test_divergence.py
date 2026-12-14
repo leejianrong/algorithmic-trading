@@ -149,26 +149,10 @@ class TestSeamAndDelegation:
         shadow = ShadowBroker(live, _clock())
         shadow.submit(Order("AAA", Side.BUY, qty=5))
         shadow.on_bar(_slice(_bars("AAA", [100.0])))
-        # The engine merges this into BacktestResult.rejections through getattr
+        # The engine merges this into BacktestResult.rejections off the protocol
         # (ADR-0036); it must be the live broker's own list, unaltered.
         assert shadow.rejections == live.rejections
         assert len(live.rejections) == 1
-
-    def test_rejections_is_empty_when_the_live_broker_has_none(self) -> None:
-        class _Bare:
-            def __init__(self) -> None:
-                self._portfolio = Portfolio(cash=100.0)
-
-            @property
-            def portfolio(self) -> Portfolio:
-                return self._portfolio
-
-            def submit(self, order: Order) -> None: ...
-
-            def on_bar(self, bars: dict[str, Bar]) -> list[Fill]:
-                return []
-
-        assert ShadowBroker(_Bare(), _clock()).rejections == []
 
 
 class TestCounterfactualDefinition:

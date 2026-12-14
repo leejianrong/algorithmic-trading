@@ -406,13 +406,12 @@ class Engine:
         # 1. Execute orders queued on the previous bar at this bar's open.
         #    A broker rejects at two distinct moments and this bar owns both: at
         #    *settlement* here (an underfunded buy, an order the venue ended —
-        #    ADR-0033) and at *submit* in step 4 below. ``rejections`` is read
-        #    through ``getattr`` because the ``Broker`` protocol does not require it
-        #    (KAN-670); both brokers that have it append ``(Order, reason)``.
-        broker_rej_before = len(getattr(self._broker, "rejections", []))
+        #    ADR-0033) and at *submit* in step 4 below. ``rejections`` is on the
+        #    ``Broker`` protocol and always ``(Order, reason)`` (ALG-35).
+        broker_rej_before = len(self._broker.rejections)
         fills = self._broker.on_bar(bars)
         state.blotter.extend((ts, fill) for fill in fills)
-        broker_rejections = list(getattr(self._broker, "rejections", [])[broker_rej_before:])
+        broker_rejections = list(self._broker.rejections[broker_rej_before:])
 
         # 2. Reveal the now-complete bar to the strategy (never the future).
         for symbol, bar in bars.items():
@@ -463,9 +462,9 @@ class Engine:
             # bar is what keeps the two lists below honest: on a bar with one
             # refusal and two acceptances, only the refused order is missing from
             # ``submitted``, and only its reason is reported.
-            submit_rej_before = len(getattr(self._broker, "rejections", []))
+            submit_rej_before = len(self._broker.rejections)
             self._broker.submit(checked)
-            refused = list(getattr(self._broker, "rejections", [])[submit_rej_before:])
+            refused = list(self._broker.rejections[submit_rej_before:])
             if refused:
                 # Reporting only. ``_finalize`` merges the broker's whole list into
                 # BacktestResult.rejections exactly once, so appending here as well
@@ -519,7 +518,7 @@ class Engine:
         feed, is unaffected.
         """
         rejections = list(state.rejections)
-        rejections.extend(getattr(self._broker, "rejections", []))
+        rejections.extend(self._broker.rejections)
         # halt_ts/halt_reason describe the FIRST halt, so read the reason off the
         # first episode: the guardrails' own attribute holds the *latest* reason,
         # which would pair a later cause with the first timestamp once recovery lets
