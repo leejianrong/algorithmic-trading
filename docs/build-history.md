@@ -1730,3 +1730,9 @@ tape-density check on all 36 with the paper keys from Dopbase (read-only, market
 `crypto10`. The 5m-screen's 19 names were the wrong gate for a 1d pass. 14 names (first bar 2024-2026) are too
 young for this pool (XRP, PEPE, TRUMP, SKY, ADA, ...); they are H4 candidates. Upper bound on an
 upper bound, as `crypto10` is.
+
+## 2026-12-14 — Code health: remove dead `summarize_monte_carlo`
+
+`report.summarize_monte_carlo` had no caller in `src/`, `tests/` or docs (vulture at 60%
+confidence, then grepped): deleted. The other vulture hits are typer commands, test
+fakes, and fee helpers that tests exercise; left alone.
