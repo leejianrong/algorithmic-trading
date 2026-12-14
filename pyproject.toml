@@ -37,6 +37,7 @@ dev = [
     "mypy>=1.11",
     "pandas-stubs>=2.1",
     "pip-audit>=2.7",
+    "hypothesis>=6.173.3",
 ]
 
 [build-system]
