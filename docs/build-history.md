@@ -1720,3 +1720,13 @@ storing another shape (the PR #37 bug: `(str, str)`) is a mypy error, not a late
 broker deliberately lacked `rejections` (no longer a valid Broker). Remaining
 `getattr(self._guardrails, ...)` reads (halt_reason, last_reason) are untouched: guardrails
 have no protocol yet.
+
+## 2026-12-14 — `crypto_wide` basket (ALG-88)
+
+Read the venue (73 assets; 36 USD-quoted, tradable and fractionable) and ran the daily
+tape-density check on all 36 with the paper keys from Dopbase (read-only, market data).
+`@crypto_wide` = 17 pairs: daily coverage since first bar >= 0.95, first bar on or before
+2023-08-31, no stablecoin/PAXG. SOL fails (0.81 of days present) though it is in
+`crypto10`. The 5m-screen's 19 names were the wrong gate for a 1d pass. 14 names (first bar 2024-2026) are too
+young for this pool (XRP, PEPE, TRUMP, SKY, ADA, ...); they are H4 candidates. Upper bound on an
+upper bound, as `crypto10` is.

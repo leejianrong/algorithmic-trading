@@ -273,6 +273,40 @@ _CRYPTO10_SECTORS: dict[str, str] = {
     "AVAX/USD": "smart_contract",  # 2021-11-18
 }
 
+# ``crypto_wide`` — the ranking pool for crypto research pass 2's H2 (ALG-88). 17
+# USD-quoted pairs chosen by a rule fixed before looking at any returns, from the
+# venue's 73-asset listing read on 2026-12-14 (36 are USD-quoted, tradable and
+# fractionable): a name is in iff its **daily** tape is dense since its own first
+# bar (>= 0.95, `scripts/crypto_daily_tape_density.py`), it has a first bar on or
+# before 2023-08-31 (>= 3 years of history before the pass-2 window ends), and it
+# is not a stablecoin or the gold token. ADR-0073's 5m screen (19/32) is the wrong
+# gate for a 1d strategy, and crypto10's own SOL fails the daily one (0.81 of days
+# present, genuine holes), so SOL is out here although it is in `crypto10`.
+#
+# The first bar below is what Alpaca serves, not the token's launch (same caveat as
+# `crypto10`); a run beginning earlier trades a smaller early universe. Survivorship
+# is the same two-layer bias as `crypto10` (hindsight picks plus the venue as a
+# survivor filter), so every result on this basket is an upper bound.
+_CRYPTO_WIDE_SECTORS: dict[str, str] = {
+    "BTC/USD": "store_of_value",  # 2021-01-01
+    "ETH/USD": "smart_contract",  # 2021-01-01
+    "LINK/USD": "infrastructure",  # 2021-01-01
+    "LTC/USD": "payments",  # 2021-01-01
+    "BCH/USD": "payments",  # 2021-01-01
+    "DOGE/USD": "payments",  # 2021-01-01
+    "UNI/USD": "defi",  # 2021-01-01
+    "BAT/USD": "infrastructure",  # 2021-01-01
+    "AAVE/USD": "defi",  # 2021-07-15
+    "GRT/USD": "infrastructure",  # 2021-07-15
+    "SUSHI/USD": "defi",  # 2021-07-23
+    "AVAX/USD": "smart_contract",  # 2021-11-18
+    "YFI/USD": "defi",  # 2021-12-02
+    "SHIB/USD": "payments",  # 2023-03-14
+    "CRV/USD": "defi",  # 2023-08-18
+    "DOT/USD": "smart_contract",  # 2023-08-18
+    "XTZ/USD": "smart_contract",  # 2023-08-18
+}
+
 # ``trend_etfs`` — 12 liquid, long-history ETFs for the `trend_following`
 # strategy (ADR-0070): time-series momentum needs a genuinely multi-asset-class
 # candidate set, since the whole edge is diversification across independently
@@ -316,6 +350,11 @@ BASKETS: dict[str, Basket] = {
         name="crypto10",
         symbols=tuple(_CRYPTO10_SECTORS),
         sectors=dict(_CRYPTO10_SECTORS),
+    ),
+    "crypto_wide": Basket(
+        name="crypto_wide",
+        symbols=tuple(_CRYPTO_WIDE_SECTORS),
+        sectors=dict(_CRYPTO_WIDE_SECTORS),
     ),
     "trend_etfs": Basket(
         name="trend_etfs",
