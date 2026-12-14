@@ -690,17 +690,6 @@ def monte_carlo_lines(report: MonteCarloShuffleReport) -> list[str]:
     return lines
 
 
-def summarize_monte_carlo(report: MonteCarloShuffleReport | None) -> str:
-    """:func:`monte_carlo_lines` as one block of text, or ``""`` when absent.
-
-    Mirrors :func:`summarize_significance`'s shape, for the same reason: a caller
-    other than ``summarize`` that wants the identical wording without duplicating it.
-    """
-    if report is None:
-        return ""
-    return "\n".join(monte_carlo_lines(report))
-
-
 def _halt_episode_lines(result: BacktestResult) -> list[str]:
     """The halt-episode count line, when opt-in recovery actually did something.
 
