@@ -73,6 +73,14 @@ class Broker(Protocol):
         """
         ...
 
+    def in_flight(self, symbol: str) -> float:
+        """Signed quantity of ``symbol`` submitted but not yet settled (buys +, sells -).
+
+        What the sizer nets against holdings so a parked order is not regenerated
+        every bar (ALG-43). Zero when nothing is outstanding.
+        """
+        ...
+
     def submit(self, order: Order) -> None:
         """Queue an order for execution on the next bar."""
         ...

@@ -15,6 +15,8 @@ guardrails in V3 (ADR-0009).
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from trading.types import Order, Portfolio, Side, TargetWeight
 
 # Shares are rounded to this many decimals; deltas smaller than one unit at this
@@ -28,8 +30,13 @@ def size(
     intents: list[Order | TargetWeight],
     portfolio: Portfolio,
     prices: dict[str, float],
+    in_flight: Callable[[str], float] | None = None,
 ) -> list[Order]:
     """Resolve a bar's intents into orders against ``portfolio`` at ``prices``.
+
+    ``in_flight(symbol)`` is the signed quantity already submitted and unsettled; a
+    target is sized against ``held + in_flight`` so a parked order is never
+    regenerated (ALG-43). ``None`` means nothing is outstanding.
 
     All target weights size against the *same* pre-trade equity snapshot, so a
     multi-symbol rebalance is computed consistently. ``prices`` are the
@@ -44,7 +51,7 @@ def size(
             orders.append(intent)
             continue
 
-        order = _size_one(intent, portfolio, prices, equity)
+        order = _size_one(intent, portfolio, prices, equity, in_flight)
         if order is not None:
             orders.append(order)
 
@@ -56,6 +63,7 @@ def _size_one(
     portfolio: Portfolio,
     prices: dict[str, float],
     equity: float,
+    in_flight: Callable[[str], float] | None = None,
 ) -> Order | None:
     price = prices.get(target.symbol)
     if price is None:
@@ -64,7 +72,8 @@ def _size_one(
         raise ValueError(f"cannot size {target.symbol!r}: non-positive price {price}")
 
     desired = target.weight * equity / price
-    current = portfolio.position(target.symbol).qty
+    held = portfolio.position(target.symbol).qty
+    current = held + (in_flight(target.symbol) if in_flight is not None else 0.0)
     delta = round(desired - current, SHARE_PRECISION)
 
     # A full exit sells exactly what is held. Rounding to SHARE_PRECISION can push
@@ -80,5 +89,7 @@ def _size_one(
     if delta > _DUST:
         return Order(target.symbol, Side.BUY, delta)
     if delta < -_DUST:
-        return Order(target.symbol, Side.SELL, -delta)
+        # Never sell more than is actually held: a pending buy is not yet shares.
+        qty = min(-delta, held)
+        return Order(target.symbol, Side.SELL, qty) if qty > _DUST else None
     return None

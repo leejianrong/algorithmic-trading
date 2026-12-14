@@ -121,6 +121,9 @@ class _RecordingBroker:
     def rejections(self) -> list[tuple[Order, str]]:
         return self._inner.rejections
 
+    def in_flight(self, symbol: str) -> float:
+        return 0.0
+
     def submit(self, order: Order) -> None:
         self.submitted.append(order)
         self._inner.submit(order)

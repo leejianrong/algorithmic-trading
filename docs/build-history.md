@@ -1741,3 +1741,10 @@ fakes, and fee helpers that tests exercise; left alone.
 
 The credential path changed in #142; the agent brief and `.env.example` still described
 only the `.env` route. Both now name Dopbase first and keep the file route as a fallback.
+
+## 2026-12-14 — Sizer nets in-flight quantity (ADR-0089, ALG-43)
+
+`Broker.in_flight(symbol)` plus `size(..., in_flight)`: a parked order no longer makes the
+sizer regenerate it each bar; sells are capped at held. Backtest artifacts byte-identical
+(3 strategies, hashed before/after). The e2e parked-order test now expects 0 rejections;
+the broker-level duplicate guard (ADR-0036) is kept and tested directly.

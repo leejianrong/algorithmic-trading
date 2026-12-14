@@ -98,6 +98,12 @@ class SimulatedBroker:
     def portfolio(self) -> Portfolio:
         return self._portfolio
 
+    def in_flight(self, symbol: str) -> float:
+        """Signed quantity queued for ``symbol`` (a symbol with no bar stays queued)."""
+        return sum(
+            o.qty if o.side is Side.BUY else -o.qty for o in self._pending if o.symbol == symbol
+        )
+
     def submit(self, order: Order) -> None:
         """Queue ``order`` for execution on the next :meth:`on_bar`."""
         self._pending.append(order)

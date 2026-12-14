@@ -292,6 +292,9 @@ class TestTheShadowStillCannotPerturbTheLivePath:
             def rejections(self) -> list[tuple[Order, str]]:
                 raise RuntimeError("rejections exploded")
 
+            def in_flight(self, symbol: str) -> float:
+                return 0.0
+
             def submit(self, order: Order) -> None:
                 self.placed.append(order)
 

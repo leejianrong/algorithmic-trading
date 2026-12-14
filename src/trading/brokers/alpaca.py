@@ -168,6 +168,15 @@ class AlpacaBroker:
         """
         return tuple(self._pending)
 
+    def in_flight(self, symbol: str) -> float:
+        """Signed requested quantity of ``symbol`` still pending at the venue."""
+        total = 0.0
+        for order_id in self._pending:
+            order = self._requested[order_id]
+            if order.symbol == symbol:
+                total += order.qty if order.side is Side.BUY else -order.qty
+        return total
+
     def submit(self, order: Order) -> None:
         """Place ``order`` as a market order and track its id as pending.
 
