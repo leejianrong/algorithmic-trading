@@ -98,6 +98,9 @@ class _BoomBroker:
     def portfolio(self) -> Portfolio:
         raise RuntimeError("shadow portfolio exploded")
 
+    def in_flight(self, symbol: str) -> float:
+        return 0.0
+
     def submit(self, order: Order) -> None:
         raise RuntimeError(f"shadow submit exploded on {order.symbol}")
 
@@ -519,6 +522,9 @@ class TestAttribution:
             @property
             def portfolio(self) -> Portfolio:
                 return self._portfolio
+
+            def in_flight(self, symbol: str) -> float:
+                return 0.0
 
             def submit(self, order: Order) -> None: ...
 

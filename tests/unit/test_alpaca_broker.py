@@ -585,11 +585,13 @@ class TestParkedOrdersDoNotCompoundExposure:
         # And it is unambiguously below what the unguarded broker queued.
         assert queued < self.BARS * self.TARGET * self.CASH
 
-    def test_every_suppressed_duplicate_is_reported(self) -> None:
+    def test_the_sizer_never_generates_the_duplicates(self) -> None:
+        # ALG-43 (option A): the sizer nets in-flight quantity, so the broker's
+        # duplicate guard (option B, covered directly above) is never exercised by
+        # a sized target: nothing is generated, nothing is suppressed or reported.
         _, result = self._run()
 
-        assert len(result.rejections) == self.BARS - 1
-        assert all("working" in reason for (_order, reason) in result.rejections)
+        assert result.rejections == []
 
 
 class TestVenueRefusalAtSubmit:
@@ -792,3 +794,25 @@ def test_a_transient_submit_failure_is_never_retried() -> None:
     broker = AlpacaBroker(client, clock=_clock())
     with pytest.raises(ConnectionResetError):
         broker.submit(Order("AAA", Side.BUY, 1.0))
+
+
+def test_in_flight_tracks_the_parked_order_until_it_settles() -> None:
+    """ALG-43: the sizer nets this, so a parked buy is not regenerated every bar."""
+    client = FakeAlpacaClient(
+        {"AAA": _series("AAA", [100.0, 100.0])}, cash=10_000.0, auto_fill=False
+    )
+    broker = AlpacaBroker(
+        client,
+        clock=_clock(),
+        poll_timeout=timedelta(seconds=0),
+        poll_interval=timedelta(seconds=2),
+    )
+    assert broker.in_flight("AAA") == 0.0
+    broker.submit(Order("AAA", Side.BUY, qty=4))
+    assert broker.in_flight("AAA") == 4.0
+    assert broker.in_flight("BBB") == 0.0
+    broker.on_bar({"AAA": _bar("AAA", 100.0)})  # still working: stays in flight
+    assert broker.in_flight("AAA") == 4.0
+    client.fill_order("1")
+    broker.on_bar({"AAA": _bar("AAA", 100.0)})
+    assert broker.in_flight("AAA") == 0.0

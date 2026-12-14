@@ -502,6 +502,10 @@ class ShadowBroker:
         """The live broker's portfolio — the shadow never owns the book."""
         return self._live.portfolio
 
+    def in_flight(self, symbol: str) -> float:
+        """The live broker's outstanding quantity for ``symbol``, unchanged."""
+        return self._live.in_flight(symbol)
+
     @property
     def rejections(self) -> list[tuple[Order, str]]:
         """The live broker's rejection list, unchanged.
