@@ -289,3 +289,14 @@ class TestCryptoBasketReachesTheCli:
         assert out.exists()
         assert "crypto_24_7 (365 days x 1440 min/day)" in result.output
         assert "halt re-arms after 30 bar(s)" in result.output, "ADR-0055's posture"
+
+
+def test_crypto_wide_is_a_pair_basket_without_stables_or_duplicates() -> None:
+    """ALG-88: the wide pool is pairs-only, unique, sector-mapped and stable-free."""
+    from trading.universe import get_sector_map, get_universe
+
+    symbols = get_universe("crypto_wide")
+    assert len(symbols) == len(set(symbols)) >= 15
+    assert all(s.endswith("/USD") for s in symbols)
+    assert not {"USDC/USD", "USDT/USD", "USDG/USD", "PAXG/USD"} & set(symbols)
+    assert set(get_sector_map("crypto_wide")) == set(symbols)

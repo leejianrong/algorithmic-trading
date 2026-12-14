@@ -765,7 +765,7 @@ class TestCryptoShapedSymbolGuard:
         """
         from trading.universe import BASKETS
 
-        pair_baskets = {"crypto10"}
+        pair_baskets = {"crypto10", "crypto_wide"}
         assert pair_baskets <= set(BASKETS), "a pair basket must exist for this to mean anything"
         for name, basket in BASKETS.items():
             expect_flagged = name in pair_baskets
