@@ -1681,3 +1681,11 @@ If code and prose disagree, the code wins — update the prose.
   sleep targets are not masked), the one-time sudo command to mask them, a credentials-file
   convention, and a **draft, deliberately not enabled** systemd unit. Auto-restart stays blocked on
   ALG-51/ALG-50 (process-local duplicate guard; unverified `paper_state.json` resume).
+
+## 2026-12-14 — Dopbase for paper credentials (ALG-53)
+
+`PAPER_DOPBASE_ENV=<project>/<env>` (Makefile + `scripts/paper_session.sh`) wraps the
+session as `dopbase run <ref> -- uv run …` inside the tmux/setsid launch, since tmux does
+not inherit the caller's env. Measured: `dopbase run` execs its child, so `paper-stop`'s
+SIGTERM reaches it unchanged. Preflight and flatten take the same wrapper. Default
+(unset) command is unchanged. `docs/pc-host.md` credentials section now describes Dopbase.
