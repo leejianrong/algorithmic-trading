@@ -1689,3 +1689,10 @@ session as `dopbase run <ref> -- uv run …` inside the tmux/setsid launch, sinc
 not inherit the caller's env. Measured: `dopbase run` execs its child, so `paper-stop`'s
 SIGTERM reaches it unchanged. Preflight and flatten take the same wrapper. Default
 (unset) command is unchanged. `docs/pc-host.md` credentials section now describes Dopbase.
+
+## 2026-12-14 — `paper --once` tolerates an absent symbol (ALG-33)
+
+The `--once` replay fetched with a bare dict comprehension, so one failing symbol killed
+the whole replay. It now uses `engine.load_series` (ADR-0032): absences are named on
+stderr, an all-absent universe exits 2 with a clean error, and stdout/artifacts are
+unchanged when every symbol has data. Test fails without the fix.
