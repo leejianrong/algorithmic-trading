@@ -1703,3 +1703,10 @@ Added `hypothesis` (dev group only) and `tests/unit/test_portfolio_properties.py
 random fill sequences, no position goes short, oversells raise, the cash ledger balances
 (start − net purchases − fees), equity = cash + marked positions, and a buy-then-flatten
 round trip costs exactly the fees. Verified red by removing the commission deduction.
+
+## 2026-12-14 — Coverage measurement wired (ALG-28)
+
+`make coverage` runs the fast layer with `--cov=trading` and fails under a 90% floor.
+Measured baseline: 95% (5828 statements, 313 missed). Deliberately not a CI gate: the
+floor is a tripwire for local runs, and a coverage number does not say the tests assert
+anything. pytest-cov stays in the dev group, now used.

@@ -1,7 +1,7 @@
 # One-command dev loop (dev-playbook principle 17). Every target is stack-aware
 # via `uv run`, so a newcomer needs only `make setup` then `make check`.
 
-.PHONY: help setup install-hooks check lint format typecheck test test-integration test-network test-all audit ci-local paper-preflight paper-dryrun paper-live paper-stop paper-status paper-flatten
+.PHONY: coverage help setup install-hooks check lint format typecheck test test-integration test-network test-all audit ci-local paper-preflight paper-dryrun paper-live paper-stop paper-status paper-flatten
 
 # Bare `make` prints this list; it never *does* anything. Before this, the default
 # goal was whatever came first in the file -- `setup` -- so a reflexive `make` ran
@@ -49,6 +49,9 @@ typecheck:  ## Strict type-check.
 
 test:  ## Fast test layer only (no network, no infra).
 	uv run pytest
+
+coverage:  ## Fast layer with line coverage; fails under the floor (measured 95% on 2026-12-14). Not a merge gate.
+	uv run pytest --cov=trading --cov-report=term-missing:skip-covered --cov-fail-under=90
 
 # --- Heavier layers: CI-only, opt-in ----------------------------------------
 # Split by what can block a merge (ADR-0040): `test-integration` is the REQUIRED
