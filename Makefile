@@ -93,6 +93,8 @@ PAPER_DATA_FEED ?=
 PAPER_DATE ?= 2026-08-10
 PAPER_OUT_ROOT ?= results/paper
 PAPER_ENV_FILE ?= .env
+# Inject the keys from Dopbase instead of a file, e.g. PAPER_DOPBASE_ENV=algorithmic-trading/paper
+PAPER_DOPBASE_ENV ?=
 # Anything else the session should carry, e.g. PAPER_EXTRA_ARGS="--max-empty-polls 24".
 PAPER_EXTRA_ARGS ?=
 # stop/status act on the last launch unless told otherwise:
@@ -101,14 +103,15 @@ PAPER_OUT ?=
 # auto (tmux if installed, else setsid) | tmux | setsid.
 PAPER_LAUNCHER ?= auto
 export PAPER_STRATEGY PAPER_SYMBOLS PAPER_INTERVAL PAPER_MARKET PAPER_DATA_FEED
-export PAPER_DATE PAPER_OUT_ROOT PAPER_ENV_FILE
+export PAPER_DATE PAPER_OUT_ROOT PAPER_ENV_FILE PAPER_DOPBASE_ENV
 export PAPER_EXTRA_ARGS PAPER_OUT PAPER_LAUNCHER
 # `uv run --env-file` errors on a missing file, and the keys may already be
 # exported, so the flag is conditional on the file being there.
 PAPER_ENV_ARG := $(if $(wildcard $(PAPER_ENV_FILE)),--env-file $(PAPER_ENV_FILE),)
+PAPER_DOPBASE_RUN := $(if $(PAPER_DOPBASE_ENV),dopbase run $(PAPER_DOPBASE_ENV) --,)
 
 paper-preflight:  ## Read-only pre-run checks (SDK, creds, flat account, venue clock). Non-zero if not clean.
-	uv run $(PAPER_ENV_ARG) python scripts/paper_preflight.py
+	$(PAPER_DOPBASE_RUN) uv run $(PAPER_ENV_ARG) python scripts/paper_preflight.py
 
 paper-dryrun:  ## Acceptance test: the real command into a scratch --out, stopping at the first quiet poll.
 	PAPER_EXTRA_ARGS="--max-empty-polls 1" ./scripts/paper_session.sh dryrun
@@ -123,4 +126,4 @@ paper-status:  ## Where the launched run's artifacts are, its state file, and th
 	./scripts/paper_session.sh status
 
 paper-flatten:  ## Liquidate the account after a session (KAN-829): cancel working BUYs, sell every position.
-	uv run $(PAPER_ENV_ARG) python scripts/paper_flatten.py
+	$(PAPER_DOPBASE_RUN) uv run $(PAPER_ENV_ARG) python scripts/paper_flatten.py

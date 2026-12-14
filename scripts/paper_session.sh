@@ -40,6 +40,12 @@ crypto | crypto_24_7) PAPER_DATA_FEED="" ;;
 esac
 PAPER_OUT_ROOT="${PAPER_OUT_ROOT:-results/paper}"
 PAPER_ENV_FILE="${PAPER_ENV_FILE:-.env}"
+# A Dopbase environment (e.g. algorithmic-trading/paper) to inject the keys from. The
+# command is wrapped *inside* the launcher, as `dopbase run <ref> -- uv run ...`:
+# tmux does not inherit the caller's environment, so wrapping the launcher instead
+# would silently drop the keys under tmux. `dopbase run` execs its child, so
+# SIGTERM from `stop` reaches `uv` unchanged.
+PAPER_DOPBASE_ENV="${PAPER_DOPBASE_ENV:-}"
 PAPER_LABEL="${PAPER_LABEL:-}"
 PAPER_EXTRA_ARGS="${PAPER_EXTRA_ARGS:-}"
 # auto (tmux if installed, else setsid) | tmux | setsid. Both detached; `auto` is
@@ -60,7 +66,11 @@ die() {
 # file, and the keys may already be exported, so the flag is conditional.
 build_cmd() {
 	local out="$1"
-	CMD=(uv run)
+	CMD=()
+	if [ -n "$PAPER_DOPBASE_ENV" ]; then
+		CMD+=(dopbase run "$PAPER_DOPBASE_ENV" --)
+	fi
+	CMD+=(uv run)
 	if [ -n "$PAPER_ENV_FILE" ] && [ -f "$PAPER_ENV_FILE" ]; then
 		CMD+=(--env-file "$PAPER_ENV_FILE")
 	fi

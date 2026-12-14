@@ -32,16 +32,23 @@ common; a power loss is the same as a SIGKILL.
 
 ## Credentials
 
-Paper keys only (ADR-0018). Keep them out of the repo and out of any shell history:
+Paper keys only (ADR-0018). They live in Dopbase (project `algorithmic-trading`,
+environment `paper`), never in a file or shell history. Store them once, in your own
+terminal (masked prompts):
 
 ```bash
-install -d -m 700 ~/.config/trading
-install -m 600 /dev/null ~/.config/trading/alpaca.env   # then edit; KEY=value lines
-make paper-live PAPER_ENV_FILE=$HOME/.config/trading/alpaca.env
+dopbase secret set algorithmic-trading/paper ALPACA_API_KEY
+dopbase secret set algorithmic-trading/paper ALPACA_SECRET_KEY
+dopbase secret list algorithmic-trading/paper   # key names only
+make paper-preflight PAPER_DOPBASE_ENV=algorithmic-trading/paper
+make paper-live PAPER_DOPBASE_ENV=algorithmic-trading/paper
 ```
 
-The repo's `.env` also works (gitignored, never committed). Rotating a key means editing
-that one file and restarting the session. The bench defaults to the paper endpoint and a
+`PAPER_DOPBASE_ENV` wraps the command as `dopbase run <ref> -- uv run ...` *inside* the
+tmux/setsid launch, because tmux does not inherit the caller's environment.
+File-based keys still work: `PAPER_ENV_FILE=<path>`.
+
+Rotating a key means re-running `dopbase secret set` and restarting the session. The bench defaults to the paper endpoint and a
 test pins it (`test_alpaca_real_client_guards.py`); do not point it at a live account
 without a new decision.
 
@@ -89,6 +96,6 @@ own directory first.
 ## Done when (ALG-53)
 
 - [ ] Sleep targets masked (command above, run by the owner).
-- [ ] Credentials file in place, mode 600.
+- [ ] Alpaca paper keys stored in Dopbase (`dopbase secret list` shows both names).
 - [ ] One full supervised session survives an overnight run and a `make paper-stop`.
 - [ ] ALG-51 and ALG-50 resolved before any auto-restart is enabled.
