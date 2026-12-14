@@ -182,6 +182,7 @@ from trading.engine import (
     EmptyUniverseError,
     Engine,
     PaperSession,
+    load_series,
     silence_tolerance_polls,
 )
 from trading.frequency import DAILY, Frequency
@@ -2119,7 +2120,20 @@ def paper(
             silence_tolerance_polls(freq.delta) if max_empty_polls is None else max_empty_polls
         )
     else:
-        series = {s: adapter.get_bars(s, start, end) for s in tickers}
+        # ADR-0032: one bad symbol must not abort the replay. Absences are named on
+        # stderr (stdout stays byte-identical when every symbol has data).
+        series, absent = load_series(adapter, tickers, start, end)
+        if absent:
+            typer.echo(
+                f"warning: {len(absent)} of {len(tickers)} requested symbol(s) contributed "
+                "no bars; the replay covers the reduced universe",
+                err=True,
+            )
+            for entry in absent:
+                typer.echo(f"  {entry.symbol} [{entry.reason}]: {entry.detail}", err=True)
+        if not series:
+            typer.echo("error: no requested symbol produced any bars", err=True)
+            raise typer.Exit(2)
         all_bars = [bar for bars in series.values() for bar in bars]
         total = len({bar.ts for bar in all_bars})
         window = max(window, total + 1)
