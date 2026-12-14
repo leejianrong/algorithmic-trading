@@ -1696,3 +1696,10 @@ The `--once` replay fetched with a bare dict comprehension, so one failing symbo
 the whole replay. It now uses `engine.load_series` (ADR-0032): absences are named on
 stderr, an all-absent universe exits 2 with a clean error, and stdout/artifacts are
 unchanged when every symbol has data. Test fails without the fix.
+
+## 2026-12-14 — Property-based tests for portfolio accounting (ALG-29)
+
+Added `hypothesis` (dev group only) and `tests/unit/test_portfolio_properties.py`: over
+random fill sequences, no position goes short, oversells raise, the cash ledger balances
+(start − net purchases − fees), equity = cash + marked positions, and a buy-then-flatten
+round trip costs exactly the fees. Verified red by removing the commission deduction.
