@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol, runtime_checkable
 
 from trading.types import SHARE_EPS, Bar, Side
@@ -800,6 +800,11 @@ class FakeAlpacaClient:
 # assuming it away (ADR-0033).
 
 
+def _aware(ts: datetime) -> datetime:
+    """``ts`` as an aware UTC datetime (the SDK returns the venue's own offset)."""
+    return ts.astimezone(UTC) if ts.tzinfo is not None else ts.replace(tzinfo=UTC)
+
+
 def _require_model[Model](response: Model | dict[str, Any], what: str) -> Model:
     """Return the SDK model arm of a ``Model | dict`` response, or fail loudly.
 
@@ -1015,6 +1020,18 @@ class RealAlpacaClient:
     def asset_class(self) -> str:
         """The venue this client serves: ``"us_equity"`` or ``"crypto"`` (ADR-0058)."""
         return self._asset_class
+
+    def next_open_if_shut(self) -> datetime | None:  # pragma: no cover - needs the SDK
+        """When the venue next opens if it is shut right now, else ``None`` (ALG-52).
+
+        ``None`` for an open venue and always for crypto, which never closes. One
+        read of Alpaca's own clock, which knows holidays and early closes, so the
+        session sleeps exactly rather than guessing from a weekday table.
+        """
+        if self._asset_class == ASSET_CLASS_CRYPTO:
+            return None
+        clock = _require_model(self._trading.get_clock(), "get_clock")
+        return None if clock.is_open else _aware(clock.next_open)
 
     def _feed_kwargs(self) -> dict[str, Any]:
         """The ``feed=`` keyword for a bars request, empty when unset (ADR-0034).

@@ -1979,6 +1979,14 @@ def paper(
         f"{MIN_LIVE_EMPTY_POLLS} polls (5m -> 12, 1d -> 4). Under --once the "
         "default stays 1.",
     ),
+    sleep_through_close: bool = typer.Option(
+        False,
+        "--sleep-through-close/--no-sleep-through-close",
+        help="--live on a session market with the Alpaca broker: while the venue is shut, "
+        "sleep until its next open (read from Alpaca's clock) instead of polling and "
+        "stopping on silence, so one session spans nights and weekends (ALG-52). Off by "
+        "default: a session then ends on --max-empty-polls as before. Needs --live.",
+    ),
     bootstrap: bool = typer.Option(
         False,
         "--bootstrap/--no-bootstrap",
@@ -2188,6 +2196,15 @@ def paper(
     # exists to collect (ADR-0038). A --once replay is the opposite by definition —
     # replaying [from, to] and trading it *is* the mode — so it opts out, which is
     # what keeps --once byte-identical to every run before this flag existed.
+    next_open = None
+    if sleep_through_close:
+        if not live or broker_name != "alpaca":
+            typer.echo("error: --sleep-through-close needs --live with --broker alpaca", err=True)
+            raise typer.Exit(2)
+        if not chosen_market.calendar.is_continuous:
+            from trading.data.alpaca_client import RealAlpacaClient
+
+            next_open = RealAlpacaClient().next_open_if_shut
     session = PaperSession(
         engine,
         strat,
@@ -2197,6 +2214,7 @@ def paper(
         lookback=window,
         frequency=freq,
         warmup=live,
+        next_open=next_open,
     )
 
     out.mkdir(parents=True, exist_ok=True)

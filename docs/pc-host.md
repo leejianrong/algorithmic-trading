@@ -97,5 +97,5 @@ own directory first.
 
 - [ ] Sleep targets masked (command above, run by the owner).
 - [ ] Alpaca paper keys stored in Dopbase (`dopbase secret list` shows both names).
-- [ ] One full supervised session survives an overnight run and a `make paper-stop`.
+- [ ] One full supervised session survives an overnight run (try `PAPER_EXTRA_ARGS="--sleep-through-close"`) and a `make paper-stop`.
 - [ ] ALG-51 and ALG-50 resolved before any auto-restart is enabled.

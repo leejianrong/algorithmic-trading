@@ -21,6 +21,7 @@ the two modes cannot drift.
 
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -34,9 +35,11 @@ from trading.sizing import size
 from trading.types import SHARE_EPS, Bar, Fill, Order, Portfolio, TargetWeight
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from trading.clock import Clock
+
+logger = logging.getLogger(__name__)
 
 # A single timestamp's bars across the universe, and the whole ordered feed.
 BarSlice = dict[str, Bar]
@@ -695,6 +698,7 @@ class PaperSession:
         poll_interval: timedelta | None = None,
         frequency: Frequency | None = None,
         warmup: bool = True,
+        next_open: Callable[[], datetime | None] | None = None,
     ) -> None:
         self._engine = engine
         self._strategy = strategy
@@ -719,6 +723,11 @@ class PaperSession:
         self._warmup_pending = warmup
         self._warmup_span: tuple[datetime, datetime] | None = None
         self._warmup_bars = 0
+        # Sleep-through-close (ALG-52): ``next_open()`` is None while the venue is open
+        # and the next opening time while it is shut. ``_shut_quiet`` counts
+        # consecutive quiet polls seen shut; see ``_sleep_through_close``.
+        self._next_open = next_open
+        self._shut_quiet = 0
         # Why the session ended; None until it has (ADR-0083).
         self.stop: SessionStop | None = None
 
@@ -797,6 +806,35 @@ class PaperSession:
             f"polling every {self._poll_interval}",
         )
 
+    def _sleep_through_close(self) -> bool:
+        """After a quiet poll, sleep until the venue reopens if it is shut. True if slept.
+
+        Needs **two consecutive** quiet polls while shut, not one: the closing bar
+        completes at the close, and a poll that lands a moment before the provider
+        publishes it is quiet too. Sleeping on the first would defer that bar to the
+        next morning, where it would be traded a day stale. By the second shut poll
+        a bar that is coming has arrived. A lookup failure falls back to plain
+        polling (the silence tolerance still applies), never to a crash.
+        """
+        if self._next_open is None:
+            return False
+        try:
+            opens = self._next_open()
+        except Exception:
+            logger.warning("venue clock unavailable; polling on", exc_info=True)
+            self._shut_quiet = 0
+            return False
+        if opens is None:
+            self._shut_quiet = 0
+            return False
+        self._shut_quiet += 1
+        if self._shut_quiet < 2 or opens <= self._clock.now():
+            return False
+        logger.info("venue shut; sleeping until the next open at %s", opens.isoformat())
+        self._clock.sleep_until(opens)
+        self._shut_quiet = 0
+        return True
+
     def _absorb_warmup(self, fresh: Feed) -> None:
         """Take ``fresh`` as the session's opening history and close the boundary.
 
@@ -846,6 +884,9 @@ class PaperSession:
                     # Nothing revealed yet — the session has not really opened, so
                     # the warmup boundary stays where it is and this counts as the
                     # quiet poll it is.
+                    if self._sleep_through_close():
+                        empty_polls = 0
+                        continue
                     empty_polls += 1
                     if empty_polls >= max_empty_polls:
                         self._silent(empty_polls)
@@ -874,7 +915,11 @@ class PaperSession:
 
             if fresh:
                 empty_polls = 0
+                self._shut_quiet = 0
             else:
+                if self._sleep_through_close():
+                    empty_polls = 0
+                    continue
                 empty_polls += 1
                 if empty_polls >= max_empty_polls:
                     self._silent(empty_polls)
