@@ -1748,3 +1748,12 @@ only the `.env` route. Both now name Dopbase first and keep the file route as a 
 sizer regenerate it each bar; sells are capped at held. Backtest artifacts byte-identical
 (3 strategies, hashed before/after). The e2e parked-order test now expects 0 rejections;
 the broker-level duplicate guard (ADR-0036) is kept and tested directly.
+
+## 2026-12-21 — Sleep through the close (ADR-0090, ALG-52)
+
+`trading paper --live --broker alpaca --sleep-through-close` (opt-in): after two
+consecutive quiet polls while Alpaca's clock says the venue is shut, `PaperSession`
+sleeps until the next open and resets the silence count, so one session spans nights and
+weekends. An open venue with no bars still stops on silence; a failing clock read falls
+back to polling. Fake-clock tests cover the policy (verified red when the two-poll guard
+is removed); the SDK read is unexercised until an overnight supervised session.
