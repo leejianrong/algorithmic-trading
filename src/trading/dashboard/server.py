@@ -103,7 +103,10 @@ def create_live_app(live_dir: str | Path) -> Any:
     """Build the FastAPI app serving a *live* view of ``live_dir`` (ADR-0075).
 
     ``live_dir`` is the ``--out`` directory of a ``trading paper`` session,
-    finished or still running. Unlike :func:`create_app`, there is deliberately
+    finished or still running, or an out root holding ``.last-launch`` (then the view
+    follows the most recent run, so a supervised restart does not strand it).
+
+    Unlike :func:`create_app`, there is deliberately
     **no upfront validation read**: the entire point of this view is to work
     correctly before a session has written anything at all (``paper_state.json``
     does not exist until the first completed bar) and to keep working across
@@ -119,7 +122,7 @@ def create_live_app(live_dir: str | Path) -> Any:
     except ImportError as exc:  # pragma: no cover - exercised only without FastAPI
         raise ImportError(_INSTALL_HINT) from exc
 
-    from trading.dashboard.live_payload import build_live_payload
+    from trading.dashboard.live_payload import build_live_payload, resolve_live_dir
     from trading.dashboard.live_view import render_live_html
 
     path = Path(live_dir)
@@ -127,11 +130,11 @@ def create_live_app(live_dir: str | Path) -> Any:
 
     def index() -> Any:
         """Serve the self-polling live HTML page, seeded with the current snapshot."""
-        return HTMLResponse(render_live_html(build_live_payload(path)))
+        return HTMLResponse(render_live_html(build_live_payload(resolve_live_dir(path))))
 
     def api_live() -> Any:
         """Return the current normalized live payload as JSON (polled by the page)."""
-        return JSONResponse(build_live_payload(path))
+        return JSONResponse(build_live_payload(resolve_live_dir(path)))
 
     app.add_api_route("/", index, methods=["GET"], response_class=HTMLResponse)
     app.add_api_route("/api/live", api_live, methods=["GET"])

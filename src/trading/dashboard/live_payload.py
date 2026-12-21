@@ -79,6 +79,27 @@ _STAMP_DECISION_RE = re.compile(
 _EQUITY_RE = re.compile(r"equity: \$([0-9,]+\.\d+)\s+exposure: ([0-9.]+)%")
 
 
+# `scripts/paper_session.sh` records the run it started here, under its out root.
+LAST_LAUNCH_FILENAME = ".last-launch"
+
+
+def resolve_live_dir(path: str | Path) -> Path:
+    """The session directory to read: ``path`` itself, or the run it points at.
+
+    A supervised session gets a fresh ``--out`` on every start (ALG-51), so a view pinned
+    to one directory goes stale at the first restart. Pointed at the out root instead
+    (the directory holding ``.last-launch``), the view follows whichever run started last.
+    Resolved on every request, so a restart is picked up without relaunching anything.
+    The pointer's path is relative to the working directory, as the launcher wrote it.
+    """
+    root = Path(path)
+    try:
+        target = (root / LAST_LAUNCH_FILENAME).read_text().strip()
+    except OSError:
+        return root
+    return Path(target) if target else root
+
+
 def read_state(out_dir: str | Path) -> dict[str, Any] | None:
     """Read ``paper_state.json`` from ``out_dir``, or ``None`` if it says nothing yet.
 

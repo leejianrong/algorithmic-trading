@@ -3509,7 +3509,8 @@ def dashboard(
         help=(
             "Serve a LIVE view of a running `trading paper --out DIR` session instead "
             "of a finished result.json (an alternative to --result, --serve only; "
-            "ADR-0075)."
+            "ADR-0075). Give an out root holding .last-launch (e.g. results/paper) "
+            "to follow the most recent run across restarts."
         ),
     ),
     host: str = typer.Option("127.0.0.1", "--host", help="Bind host for --serve."),
