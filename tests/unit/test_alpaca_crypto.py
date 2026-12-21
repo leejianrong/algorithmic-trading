@@ -707,7 +707,9 @@ class TestSeamStaysTyped:
         already existed at the time, which was the load-bearing claim that the seam
         was right. `list_assets` (KAN-863, ADR-0073) is a later, unrelated eighth
         call -- it exists so a tape-density screen can enumerate a venue's whole
-        listing, not because crypto needed a new call of its own.
+        listing, not because crypto needed a new call of its own. `list_open_orders`
+        (ADR-0091) is a later one still: a restarted session must see the orders its
+        predecessor left working, on either venue.
         """
         calls = {name for name in vars(AlpacaClient) if not name.startswith("_")}
         assert calls == {
@@ -721,6 +723,7 @@ class TestSeamStaysTyped:
             "list_positions",
             "get_asset",
             "list_assets",
+            "list_open_orders",
         }
 
 

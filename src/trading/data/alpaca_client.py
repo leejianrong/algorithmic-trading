@@ -345,6 +345,14 @@ class AlpacaClient(Protocol):
         """Fetch the current state of a previously submitted order."""
         ...
 
+    def list_open_orders(self) -> list[AlpacaOrder]:
+        """Orders the venue is still working on this client's own asset class.
+
+        Read once at broker construction so a restarted session can see orders its
+        predecessor left parked (ADR-0091); the process-local pending set starts empty.
+        """
+        ...
+
     def cancel_order(self, order_id: str) -> None:
         """Ask the venue to cancel a working order (ADR-0036).
 
@@ -680,6 +688,9 @@ class FakeAlpacaClient:
 
     def get_order(self, order_id: str) -> AlpacaOrder:
         return self._state.orders[order_id]
+
+    def list_open_orders(self) -> list[AlpacaOrder]:
+        return [o for o in self._state.orders.values() if o.status not in TERMINAL_STATUSES]
 
     def cancel_order(self, order_id: str) -> None:
         """Mark a working order ``canceled``; a terminal one is left alone.
@@ -1268,6 +1279,27 @@ class RealAlpacaClient:
         return self._to_order(
             _require_model(self._trading.get_order_by_id(order_id), "get_order_by_id")
         )
+
+    def list_open_orders(self) -> list[AlpacaOrder]:  # pragma: no cover - needs the SDK
+        """Working orders of this client's asset class (ADR-0091).
+
+        ``get_orders`` answers for the whole **account**, like ``get_all_positions``,
+        so an order of the other asset class is filtered out on its own
+        ``asset_class`` rather than reconciled into this venue's book.
+        """
+        from alpaca.trading.enums import QueryOrderStatus
+        from alpaca.trading.requests import GetOrdersRequest
+
+        rows = _require_model(
+            self._trading.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN, limit=500)),
+            "get_orders",
+        )
+        want_crypto = self._asset_class == ASSET_CLASS_CRYPTO
+        return [
+            self._to_order(row)
+            for row in rows
+            if is_crypto_asset_class(getattr(row, "asset_class", "")) == want_crypto
+        ]
 
     def cancel_order(self, order_id: str) -> None:
         """Cancel a working order at the venue (ADR-0036).

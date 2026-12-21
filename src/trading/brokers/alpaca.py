@@ -152,6 +152,7 @@ class AlpacaBroker:
         self.rejections: list[tuple[Order, str]] = []
         # Reconcile once up front so the portfolio is valid before the first bar.
         self._portfolio = self._reconcile()
+        self._adopt_open_orders()
 
     @property
     def portfolio(self) -> Portfolio:
@@ -407,6 +408,30 @@ class AlpacaBroker:
             price=order.filled_avg_price,
             commission=0.0,  # see the docstring: true for equities, understated for crypto.
         )
+
+    def _adopt_open_orders(self) -> None:
+        """Track orders the venue is already working, so a restart is not blind (ADR-0091).
+
+        ``_pending`` is process-local: a session restarted after a crash would not
+        know about the order its predecessor left parked, so the duplicate guard and
+        the sizer's in-flight netting (ADR-0089) would both miss it and it would be
+        sent again. The quantity adopted is what is still unfilled. Adopted orders
+        settle through :meth:`on_bar` like any other; the divergence shadow, which
+        never saw them, records their fills as unmatched rather than misattributing.
+        """
+        for open_order in self._read(self._client.list_open_orders):
+            remaining = open_order.qty - open_order.filled_qty
+            if remaining <= 0:
+                continue
+            logger.warning(
+                "adopting order %s left working at the venue: %s %g %s",
+                open_order.id,
+                open_order.side.value,
+                remaining,
+                open_order.symbol,
+            )
+            self._pending.append(open_order.id)
+            self._requested[open_order.id] = Order(open_order.symbol, open_order.side, remaining)
 
     def _reconcile(self) -> Portfolio:
         """Rebuild the portfolio from the account and open positions.

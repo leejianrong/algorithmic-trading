@@ -1,0 +1,36 @@
+# Supervised live paper session (ALG-51, ADR-0091). Install and operate: docs/pc-host.md.
+#
+# Restart policy, in one place:
+#   * exit 0  -> NOT restarted. A finished session is not a crash: SIGTERM, the
+#                silence tolerance and the bar limit all exit 0 (ADR-0043/0049).
+#   * exit 2  -> NOT restarted. The CLI says the flags are wrong; retrying cannot help.
+#   * other   -> restarted after RestartSec, at most StartLimitBurst times per
+#                StartLimitIntervalSec, then the unit stays failed until a human looks.
+# Each start gets a fresh --out (`paper_session.sh run`), and a restarted broker adopts
+# the orders its predecessor left working at the venue (ADR-0091).
+[Unit]
+Description=Live paper trading session (supervised)
+Wants=dopbase.service network-online.target
+After=dopbase.service network-online.target
+StartLimitIntervalSec=3600
+StartLimitBurst=3
+
+[Service]
+Type=simple
+WorkingDirectory=%h/projects/algorithmic-trading
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PAPER_DOPBASE_ENV=algorithmic-trading/paper
+Environment=PAPER_EXTRA_ARGS=--sleep-through-close
+# Non-secret overrides only (PAPER_SYMBOLS, PAPER_STRATEGY, PAPER_MARKET, ...). The API
+# keys come from Dopbase at start, never from a file.
+EnvironmentFile=-%h/.config/trading-paper.env
+ExecStart=%h/projects/algorithmic-trading/scripts/paper_session.sh run
+Restart=on-failure
+RestartSec=60
+RestartPreventExitStatus=2
+# SIGTERM is the one stop that finalizes (ADR-0043); never SIGKILL on the happy path.
+KillSignal=SIGTERM
+TimeoutStopSec=120
+
+[Install]
+WantedBy=default.target
