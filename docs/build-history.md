@@ -1766,3 +1766,9 @@ construction so a restarted session does not resend them (verified red with the 
 removed). Restart semantics proven with transient systemd units: exit 0 -> 1 start, exit 2 -> 1,
 exit 1 -> 3 then stopped. The unit has not been enabled; the live session still runs under tmux.
 Known gap: the drawdown halt latch resets on restart.
+
+## 2026-12-21 — Live view follows restarts (ALG-51 follow-up)
+
+`trading dashboard --serve --live-dir results/paper` (the out root holding `.last-launch`) now
+resolves the newest run on every request, so a supervised restart's fresh `--out` no longer
+strands the view. A plain session dir still works as before.

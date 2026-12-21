@@ -116,3 +116,16 @@ def test_live_app_works_before_the_session_has_written_anything(tmp_path: Path) 
     assert doc["state"] is None
     assert doc["log_tail"] == []
     assert doc["divergence"] is None
+
+
+def test_live_api_follows_the_last_launch_pointer(tmp_path: Path) -> None:
+    first, second = tmp_path / "run-1", tmp_path / "run-2"
+    first.mkdir()
+    second.mkdir()
+    _write_session(second)
+    (tmp_path / ".last-launch").write_text(str(first))
+    client = TestClient(create_live_app(tmp_path))
+    assert client.get("/api/live").json()["out_dir"] == str(first)
+
+    (tmp_path / ".last-launch").write_text(str(second))  # a supervised restart
+    assert client.get("/api/live").json()["out_dir"] == str(second)
