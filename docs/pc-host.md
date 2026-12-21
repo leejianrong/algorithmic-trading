@@ -59,39 +59,48 @@ Use the existing, tested path: `make paper-preflight`, then `make paper-live`
 `make paper-live PAPER_MARKET=crypto PAPER_SYMBOLS=@crypto10` (see
 `crypto-divergence-run.md`). Never overlap two live sessions on the one paper account.
 
-## What is NOT solved: automatic restart (ALG-51)
+## Automatic restart (ALG-51, ADR-0091)
 
-A systemd unit with `Restart=on-failure` is the natural supervisor, and a draft is below,
-but **do not enable it yet**. Two things make an automatic restart unsafe today:
+`deploy/systemd/trading-paper.service` is a systemd **user** unit (lingering is on, so it
+survives logout). It runs `scripts/paper_session.sh run`, which becomes the session via
+`exec` into a fresh `--out`, so a restart never overwrites the crashed run's artifacts
+(ADR-0048 truncates `fill_divergence.csv` at start).
 
-1. The duplicate-order guard is process-local, so a restarted session forgets which
-   orders were working at the venue and can stack a second one. Crypto orders are GTC and
-   never expire (ADR-0058).
-2. Whether `paper_state.json` resume works across a restart has never been executed.
+| Session ends with | systemd does |
+|---|---|
+| exit 0: SIGTERM, silence tolerance, bar limit | nothing, it is finished, not crashed |
+| exit 2: bad flags | nothing, retrying cannot help |
+| anything else (crash, kill) | restart after 60s, at most 3 starts per hour, then stay failed |
 
-Also still open: a transient network error on `submit_order` ends the session (ADR-0088
-only retries reads), and the divergence report cannot see the crypto fee.
+A restarted session warms up again, rebuilds its book from the account, and **adopts any
+order the venue is still working** (ADR-0091), so it does not send that order twice.
 
-```ini
-# ~/.config/systemd/user/trading-paper.service   (DRAFT, untested, do not enable)
-[Service]
-WorkingDirectory=%h/projects/algorithmic-trading
-EnvironmentFile=%h/.config/trading/alpaca.env
-ExecStart=/usr/bin/env uv run trading paper --live --divergence \
-  --strategy sma_crossover --symbols @crypto10 --market crypto --broker alpaca \
-  --source alpaca --interval 1h --out results/paper/systemd
-Restart=on-failure
-RestartSec=60
-StartLimitIntervalSec=3600
-StartLimitBurst=3
-KillSignal=SIGTERM
-TimeoutStopSec=120
+Install and operate (nothing here is enabled by the repo):
+
+```bash
+mkdir -p ~/.config/systemd/user
+ln -s ~/projects/algorithmic-trading/deploy/systemd/trading-paper.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+# optional non-secret overrides, one per line: PAPER_SYMBOLS=..., PAPER_MARKET=crypto
+$EDITOR ~/.config/trading-paper.env
+systemctl --user start trading-paper     # or `enable --now` to survive reboots
+make paper-status                        # journal tail + artifacts
+make paper-stop                          # systemctl stop -> SIGTERM -> finalizes
+journalctl --user -u trading-paper -f
 ```
 
-`Restart=on-failure` leaves a clean exit (exit 0, e.g. a stop policy firing) alone, which
-is the distinction ALG-51 asks for. A fixed `--out` is also wrong for restarts, because
-ADR-0048 truncates `fill_divergence.csv` at session start: ALG-50 must give each start its
-own directory first.
+`paper_session.sh launch` and `run` both refuse to start while a live session for the same
+market is running, so the unit and a tmux session cannot overlap. Stop the tmux one first.
+
+Known gaps, not solved by the supervisor:
+
+- **A restart clears the drawdown halt latch** (ADR-0013): peak equity restarts from the
+  current account. A crash after a halt trades again.
+- **A silence stop (an open venue with no bars for an hour) is exit 0**, so the unit stays
+  down until someone starts it. That is deliberate: it is a data outage, not a crash.
+- A divergence report spanning a restart has one file per start, and the adopted order's
+  fill appears as an unmatched live fill.
+- The divergence report cannot see the crypto fee.
 
 ## Done when (ALG-53)
 

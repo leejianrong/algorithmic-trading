@@ -53,6 +53,7 @@ PAPER_EXTRA_ARGS="${PAPER_EXTRA_ARGS:-}"
 PAPER_LAUNCHER="${PAPER_LAUNCHER:-auto}"
 # How long `stop` waits for finalization before reporting it is still going.
 PAPER_STOP_TIMEOUT="${PAPER_STOP_TIMEOUT:-60}"
+PAPER_UNIT="${PAPER_UNIT:-trading-paper.service}"
 
 POINTER="$PAPER_OUT_ROOT/.last-launch"
 ARTIFACTS=(paper_session.log paper_state.json equity_curve.csv result.json fill_divergence.csv)
@@ -138,9 +139,19 @@ list_artifacts() {
 	done
 }
 
+# Two live sessions on one account and market would each size against a book the
+# other is changing, and neither can see the other's working orders (ADR-0091). The
+# pattern is built in pieces so this script's own command line never matches it.
+refuse_if_running() {
+	local pids
+	pids="$(pgrep -f "trading[ ]paper .*--market $PAPER_MARKET .*--live" || true)"
+	[ -z "$pids" ] || die "a live '$PAPER_MARKET' paper session is already running (pid $(echo "$pids" | head -n 1)); stop it first"
+}
+
 # --- launch: detached, unique --out ------------------------------------------
 cmd_launch() {
 	PAPER_LABEL="${PAPER_LABEL:-divergence}"
+	refuse_if_running
 	new_out_dir
 	build_cmd "$OUT"
 
@@ -228,6 +239,31 @@ cmd_launch() {
 	echo "It is safe to close this terminal now. It is NOT safe to let the machine sleep."
 }
 
+# --- run: foreground, for a supervisor (systemd) -----------------------------
+# Same command as launch, but it *becomes* the session (exec) so the supervisor owns
+# the process directly: SIGTERM reaches it, and its exit code is the session's.
+# Every start gets a fresh --out (ADR-0048 truncates fill_divergence.csv), so a
+# restart never overwrites the artifacts of the run that crashed. Output goes to
+# the journal rather than console.log.
+cmd_run() {
+	PAPER_LABEL="${PAPER_LABEL:-supervised}"
+	refuse_if_running
+	new_out_dir
+	build_cmd "$OUT"
+	show_cmd >"$OUT/launch.cmd"
+	{
+		echo "MODE=systemd"
+		echo "SESSION=$PAPER_UNIT"
+		echo "PID=$$"
+		echo "OUT=$OUT"
+		echo "STARTED_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	} >"$OUT/launch.env"
+	echo "$OUT" >"$POINTER"
+	echo "paper session starting into $OUT"
+	show_cmd
+	exec "${CMD[@]}"
+}
+
 # --- dryrun: the same command, foreground, scratch --out ---------------------
 cmd_dryrun() {
 	PAPER_LABEL="${PAPER_LABEL:-dryrun}"
@@ -290,6 +326,17 @@ cmd_stop() {
 	# correct and verified: uv forwards SIGTERM and the session finalizes. Under
 	# tmux the pane's live pid is the same wrapper and is the more reliable
 	# source, so prefer it when the session still exists.
+	if [ "$MODE" = systemd ]; then
+		# Through the supervisor, so it records a stop rather than a death. A SIGTERM
+		# exit is code 0 and would not be restarted anyway, but `systemctl stop` also
+		# keeps the unit from being started again by anything else.
+		echo "Stopping $SESSION via systemctl (SIGTERM, then it finalizes, ADR-0043)."
+		systemctl --user stop "$SESSION"
+		echo "Artifacts in $OUT:"
+		list_artifacts "$OUT"
+		return 0
+	fi
+
 	local pid="$PID"
 	if [ "$MODE" = tmux ] && command -v tmux >/dev/null 2>&1 &&
 		tmux has-session -t "$SESSION" 2>/dev/null; then
@@ -355,6 +402,10 @@ cmd_status() {
 	fi
 	local state="exited"
 	kill -0 "$pid" 2>/dev/null && state="running"
+	if [ "$MODE" = systemd ]; then
+		state="$(systemctl --user is-active "$SESSION" 2>/dev/null || true)"
+		pid="$(systemctl --user show -p MainPID --value "$SESSION" 2>/dev/null || echo "$pid")"
+	fi
 
 	echo "Run:     $OUT"
 	echo "Started: $STARTED_UTC   (mode $MODE${SESSION:+, tmux session $SESSION})"
@@ -367,7 +418,11 @@ cmd_status() {
 		echo "paper_state.json:"
 		sed 's/^/  /' "$OUT/paper_state.json"
 	fi
-	if [ -f "$OUT/console.log" ]; then
+	if [ "$MODE" = systemd ]; then
+		echo
+		echo "Last 15 journal lines (journalctl --user -u $SESSION):"
+		journalctl --user -u "$SESSION" -n 15 --no-pager 2>/dev/null | sed 's/^/  /' || true
+	elif [ -f "$OUT/console.log" ]; then
 		echo
 		echo "Last 15 console lines:"
 		tail -n 15 "$OUT/console.log" | sed 's/^/  /'
@@ -380,9 +435,10 @@ cmd_status() {
 if [ "${BASH_SOURCE[0]}" = "${0}" ]; then
 	case "${1:-}" in
 	launch) cmd_launch ;;
+	run) cmd_run ;;
 	dryrun) cmd_dryrun ;;
 	stop) cmd_stop ;;
 	status) cmd_status ;;
-	*) die "usage: $0 {launch|dryrun|stop|status}" ;;
+	*) die "usage: $0 {launch|run|dryrun|stop|status}" ;;
 	esac
 fi

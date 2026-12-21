@@ -1757,3 +1757,12 @@ sleeps until the next open and resets the silence count, so one session spans ni
 weekends. An open venue with no bars still stops on silence; a failing clock read falls
 back to polling. Fake-clock tests cover the policy (verified red when the two-poll guard
 is removed); the SDK read is unexercised until an overnight supervised session.
+
+## 2026-12-21 — Supervised restart (ADR-0091, ALG-51)
+
+`deploy/systemd/trading-paper.service` + `paper_session.sh run`: crash restarts (60s, 3 per
+hour), exit 0 and exit 2 do not. `AlpacaBroker` adopts the venue's working orders at
+construction so a restarted session does not resend them (verified red with the adoption call
+removed). Restart semantics proven with transient systemd units: exit 0 -> 1 start, exit 2 -> 1,
+exit 1 -> 3 then stopped. The unit has not been enabled; the live session still runs under tmux.
+Known gap: the drawdown halt latch resets on restart.
