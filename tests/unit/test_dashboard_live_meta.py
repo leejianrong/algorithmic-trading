@@ -89,3 +89,29 @@ def test_filled_count_reads_the_live_outcome(tmp_path: Path) -> None:
     dv = build_live_payload(tmp_path)["divergence"]
     assert dv["row_count"] == 3
     assert dv["filled_count"] == 2
+
+
+def test_fills_rows_come_from_the_divergence_csv(tmp_path: Path) -> None:
+    from trading.dashboard.live_payload import read_fills
+
+    (tmp_path / "fill_divergence.csv").write_text(
+        "submitted_at,symbol,side,reference_price,live_outcome,live_ts,live_qty,live_price,"
+        "realized_slippage_bps,modelled_slippage_bps\n"
+        "2026-12-21T07:55:20+00:00,BTC/USD,buy,45927.472,filled,2026-12-21T07:55:00+00:00,"
+        "0.021746,45966.3,8.45,5.0\n"
+        "2026-12-21T08:00:20+00:00,DOGE/USD,sell,0.0484,rejected,,,,,\n"
+    )
+    fills = read_fills(tmp_path)
+    assert fills[0] == {
+        "ts": "2026-12-21T07:55:00+00:00",
+        "symbol": "BTC/USD",
+        "side": "buy",
+        "outcome": "filled",
+        "qty": 0.021746,
+        "price": 45966.3,
+        "quote": 45927.472,
+        "slippage_bps": 8.45,
+        "modelled_bps": 5.0,
+    }
+    assert fills[1]["outcome"] == "rejected" and fills[1]["price"] is None
+    assert read_fills(tmp_path / "nowhere") == []
