@@ -55,3 +55,37 @@ def test_helpers_are_defined_before_the_first_render() -> None:
     """The renderer runs on load, so `labelTip` must already exist (regression)."""
     page = render_live_html({"out_dir": "x", "state": None, "chart": None})
     assert page.index("function labelTip") < page.index("function renderTabs")
+
+
+_LOG = (
+    "Warmup: primed 512 completed bar(s) 2026-12-19 13:10..2026-12-21 07:45 as history; "
+    "no orders submitted for them (ADR-0042).\n"
+    "2026-12-21 07:55  decision: target DOGE/USD 0%  |  fills: BUY 0.0217 BTC/USD @ 45966.3000; "
+    "BUY 20606.8142 DOGE/USD @ 0.0485  |  equity: $99,856.51  exposure: 4.5%\n"
+    "2026-12-21 08:00  decision: hold  |  fills: SELL 20555.2972 DOGE/USD @ 0.0483  |  "
+    "equity: $99,850.77  exposure: 3.6%\n"
+    "2026-12-21 08:05  decision: hold  |  equity: $99,842.51  exposure: 3.6%\n"
+)
+
+
+def test_series_carries_equity_and_fill_counts_per_bar(tmp_path: Path) -> None:
+    (tmp_path / "paper_session.log").write_text(_LOG)
+    payload = build_live_payload(tmp_path)
+    assert [(p["ts"], p["buys"], p["sells"]) for p in payload["series"]] == [
+        ("2026-12-21 07:55", 2, 0),
+        ("2026-12-21 08:00", 0, 1),
+        ("2026-12-21 08:05", 0, 0),
+    ]
+    assert payload["series"][0]["equity"] == 99856.51
+    assert payload["bars"] == 3
+    assert payload["primed_bars"] == 512
+
+
+def test_filled_count_reads_the_live_outcome(tmp_path: Path) -> None:
+    (tmp_path / "fill_divergence.csv").write_text(
+        "live_outcome,realized_slippage_bps,modelled_slippage_bps\n"
+        "filled,8.5,5.0\nfilled,16.4,5.0\nrejected,,\n"
+    )
+    dv = build_live_payload(tmp_path)["divergence"]
+    assert dv["row_count"] == 3
+    assert dv["filled_count"] == 2

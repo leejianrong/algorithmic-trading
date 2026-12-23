@@ -1798,3 +1798,12 @@ with a session tab (market, `strategy · interval`, state word with glyph); the 
 hover tip. The poll skips a re-render when the payload is unchanged, so an open popover is not torn
 down every 5 s. Bug caught in the browser: helper functions were defined after the first render;
 a test now pins the order.
+
+## 2026-12-23 — Equity strip chart and readout (ALG-103)
+
+The live page's headline is now the recorder trace (`dashboard/live_chart.py`): graph-paper
+background, dashed start line, ringed pen dot on the latest bar, a lane under the plot marking bars
+that traded, and a readout column (equity, change since the first bar, invested, cash, fills, bars;
+each explained behind a hover label). The payload gains `series` (per-bar equity and buy/sell
+counts), `bars`, `primed_bars` and the divergence `filled_count`. The y axis is fitted to the data
+with round ticks. The old `chart` geometry stays in the payload for now; nothing on the page uses it.
