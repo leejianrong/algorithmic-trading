@@ -20,7 +20,8 @@ CHART_CSS = """
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .panel-head h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
 .stamp { font-size: 0.78rem; color: var(--muted); font-family: "Martian Mono", ui-monospace, monospace; }
-.strip { width: 100%; height: auto; display: block; }
+.scrollx { overflow-x: auto; }
+.strip { width: 100%; min-width: 600px; height: auto; display: block; }
 .strip .gm { stroke: var(--grid-minor); }
 .strip .gc { stroke: var(--grid-major); }
 .strip .plotbox { fill: none; stroke: var(--ink); stroke-width: 1.5; }
@@ -112,7 +113,7 @@ function renderOverview(data) {
   var st = data.state, series = data.series || [];
   var asOf = st && st.ts ? String(st.ts).slice(11, 16) + " UTC" : "";
   var chart = series.length
-    ? stripChart(series, data.restart_marks)
+    ? '<div class="scrollx">' + stripChart(series, data.restart_marks) + "</div>"
     : '<p class="muted">No completed bars yet.</p>';
   var plot = '<section class="panel plot"><div class="panel-head"><h2>Equity ' +
     info("the equity chart", "Dashed line is where the session began. The ringed dot is the latest bar; older bars scroll left. Ticks under the plot mark bars that traded; a dashed amber line marks a restart.") +

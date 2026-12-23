@@ -34,7 +34,6 @@ INFO_CSS = """
   font: 400 0.82rem/1.45 Archivo, system-ui, sans-serif; font-stretch: 100%;
   letter-spacing: 0; text-transform: none; text-align: left; white-space: normal;
 }
-.pop.r { left: auto; right: -4px; }
 .ih:not([data-dismissed]):hover > .pop,
 .ih:not([data-dismissed]):focus-within > .pop,
 .ih.open > .pop { display: block; }
@@ -66,9 +65,11 @@ function labelTip(label, text) {
   function place(ih) {
     var pop = ih.querySelector(".pop");
     if (!pop) { return; }
-    pop.classList.remove("r");
-    var box = pop.getBoundingClientRect();
-    if (box.right > window.innerWidth - 8) { pop.classList.add("r"); }
+    pop.style.transform = "";
+    var box = pop.getBoundingClientRect(), dx = 0, edge = 8;
+    if (box.right > window.innerWidth - edge) { dx = window.innerWidth - edge - box.right; }
+    if (box.left + dx < edge) { dx = edge - box.left; }
+    if (dx) { pop.style.transform = "translateX(" + Math.round(dx) + "px)"; }
   }
   function show(ih) { ih.removeAttribute("data-dismissed"); place(ih); }
   document.addEventListener("click", function (e) {

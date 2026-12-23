@@ -1880,3 +1880,13 @@ session, `Restart=on-failure`. Installed and enabled on this machine (lingering 
 answered 200, and after a SIGKILL of its process systemd brought it back in about 5 s on a new
 pid. The hand-started dashboard that held port 8000 was stopped first. `docs/pc-host.md` has the
 install steps. Liveness lamps read `/proc`, so it must run on the sessions' host.
+
+## 2026-12-23 — Dashboard browser pass (ALG-111)
+
+Playwright at 375, 768 and 1360 px, light and dark, on the session view of the real out root:
+console clean, no horizontal page scroll, 12 (i) buttons all labelled, no unlabeled button, no
+transitions or animations (so reduced motion has nothing to stop), tab order follows the page,
+focus ring 3 px, an (i) opens on focus and Escape closes it. Found and fixed: popovers could run
+off the screen edge (the left/right flip fit neither side for a button mid-screen; now shifted
+into the viewport), and at 375 px the charts shrank to unreadable text (now a minimum width inside
+a horizontal scroll). Not done: a visual regression suite; this was a one-off manual pass.
