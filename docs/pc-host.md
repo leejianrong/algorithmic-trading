@@ -102,6 +102,24 @@ Known gaps, not solved by the supervisor:
   fill appears as an unmatched live fill.
 - The divergence report cannot see the crypto fee.
 
+## Dashboard (ALG-110)
+
+`deploy/systemd/trading-dashboard.service` keeps the read-only dashboard up on
+`http://127.0.0.1:8000` (loopback only), pointed at `results/paper`: one tab per market, earlier
+runs under Finished runs. It runs the venv's `trading` directly, so it never syncs the
+environment while a session is live, and it restarts itself if it dies.
+
+```bash
+ln -s ~/projects/algorithmic-trading/deploy/systemd/trading-dashboard.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now trading-dashboard
+journalctl --user -u trading-dashboard -f
+```
+
+It needs the `dashboard` extra in the venv (`uv sync --extra dashboard`, with the other extras
+you use; never a bare sync under a live session). Liveness lamps read `/proc`, so run it on the
+same machine as the sessions.
+
 ## Done when (ALG-53)
 
 - [ ] Sleep targets masked (command above, run by the owner).
