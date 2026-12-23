@@ -22,7 +22,6 @@ export keeps its own stylesheet.
 
 from __future__ import annotations
 
-import html
 import json
 from typing import Any
 
@@ -40,6 +39,24 @@ from trading.dashboard.live_theme import (
 # "responsive" rather than "gentle on a server" — there is exactly one client.
 POLL_INTERVAL_MS = 5000
 
+
+_TAB_CSS = """
+.tabs { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 20px; }
+.tab {
+  display: flex; flex-direction: column; gap: 3px; min-width: 250px; padding: 10px 16px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+  color: var(--ink); text-decoration: none;
+}
+.tab.active { border: 2px solid var(--ink); padding: 9px 15px; }
+.eng {
+  font: 700 0.75rem Archivo, system-ui, sans-serif; font-stretch: 78%;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.tab-detail { font-size: 0.9rem; font-weight: 600; }
+.tab-state { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.tab-state.ok { color: var(--buy); }
+.tab-state.bad { color: var(--sell); }
+"""
 
 _TITLE_INFO = info_html(
     "this dashboard",
@@ -152,6 +169,25 @@ function renderLogTail(lines) {
   }
   return '<pre class="log">' + esc(lines.join("\n")) + "</pre>";
 }
+var MARKET_NAMES = {crypto: "Crypto", us_equity: "US equity"};
+function sessionState(data) {
+  var st = data.state;
+  if (!st) { return {glyph: "◐", word: "Waiting", cls: "wait"}; }
+  if (st.halted) { return {glyph: "■", word: "Halted", cls: "bad"}; }
+  return {glyph: "●", word: "Running", cls: "ok"};
+}
+function renderTabs(data) {
+  var meta = data.meta || {};
+  var s = sessionState(data);
+  var name = MARKET_NAMES[meta.market] || meta.market || "Session";
+  var detail = [meta.strategy, meta.interval].filter(Boolean).join(" · ");
+  var runTip = data.out_dir
+    ? labelTip(detail || "run folder", "Run folder: " + data.out_dir)
+    : esc(detail);
+  return '<div class="tab active" aria-current="true"><span class="eng">Ch 1 · ' +
+    esc(name) + '</span><span class="tab-detail">' + runTip + '</span><span class="tab-state ' +
+    s.cls + '">' + s.glyph + " " + s.word + "</span></div>";
+}
 function renderApp(data) {
   var state = data.state;
   var out = "";
@@ -183,7 +219,7 @@ function renderApp(data) {
     renderLogTail(data.log_tail) + "</section>";
   out += renderDivergence(data.divergence);
   document.getElementById("app").innerHTML = out;
-  document.getElementById("subtitle").textContent = data.out_dir || "";
+  document.getElementById("tabs").innerHTML = renderTabs(data);
 }
 function showConnLost() {
   document.getElementById("conn-banner").innerHTML =
@@ -193,20 +229,28 @@ function showConnLost() {
 function clearConnBanner() {
   document.getElementById("conn-banner").innerHTML = "";
 }
+var lastKey = null;
 function poll() {
   fetch("/api/live")
     .then(function (r) {
       if (!r.ok) { throw new Error("bad status " + r.status); }
       return r.json();
     })
-    .then(function (data) { clearConnBanner(); renderApp(data); })
+    .then(function (data) {
+      clearConnBanner();
+      // Re-rendering rebuilds the DOM, which would close an open popover every poll.
+      var key = JSON.stringify(data);
+      if (key === lastKey) { return; }
+      lastKey = key;
+      renderApp(data);
+    })
     .catch(function () { showConnLost(); });
 }
 (function () {
   var el = document.getElementById("live-data");
   var initial = null;
   try { initial = JSON.parse(el.textContent); } catch (e) { initial = null; }
-  if (initial) { renderApp(initial); }
+  if (initial) { lastKey = JSON.stringify(initial); renderApp(initial); }
   setInterval(poll, POLL_INTERVAL_MS);
 })();
 """
@@ -222,7 +266,6 @@ def render_live_html(payload: dict[str, Any]) -> str:
     same JavaScript function — see the module docstring for why there is no
     no-JavaScript fallback here, unlike the finished-run static export.
     """
-    out_dir = html.escape(str(payload.get("out_dir", "")), quote=True)
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -231,15 +274,15 @@ def render_live_html(payload: dict[str, Any]) -> str:
 <title>Live paper session dashboard</title>
 <script>{HEAD_SCRIPT}</script>
 {FONT_LINKS}
-<style>{LIVE_STYLE}{INFO_CSS}</style>
+<style>{LIVE_STYLE}{INFO_CSS}{_TAB_CSS}</style>
 </head>
 <body>
 <div class="wrap">
 <div class="topbar">
-<div><h1 style="display:flex;align-items:center;gap:8px">Live paper session {_TITLE_INFO}</h1>
-<p class="sub" id="subtitle">{out_dir}</p></div>
+<h1 style="display:flex;align-items:center;gap:8px">Paper desk {_TITLE_INFO}</h1>
 {theme_toggle_html()}
 </div>
+<div id="tabs" class="tabs"></div>
 <div id="conn-banner"></div>
 <div id="app">Loading&hellip;</div>
 </div>
@@ -247,14 +290,15 @@ def render_live_html(payload: dict[str, Any]) -> str:
 {_embed_json(payload)}
 </script>
 <script>
+{INFO_JS}
+</script>
+<script>
 {_render_script(POLL_INTERVAL_MS)}
 </script>
 <script>
 {TOGGLE_SCRIPT}
 </script>
-<script>
-{INFO_JS}
-</script>
+
 </body>
 </html>
 """

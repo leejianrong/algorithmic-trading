@@ -42,6 +42,7 @@ import csv
 import io
 import json
 import re
+import shlex
 import statistics
 from pathlib import Path
 from typing import Any
@@ -57,6 +58,8 @@ from trading.divergence import MIN_PAIRED_FILLS
 
 STATE_FILENAME = "paper_state.json"
 LOG_FILENAME = "paper_session.log"
+LAUNCH_CMD_FILENAME = "launch.cmd"
+LAUNCH_ENV_FILENAME = "launch.env"
 DIVERGENCE_FILENAME = "fill_divergence.csv"
 
 # How many of the most recent log lines the payload carries for the "recent
@@ -122,6 +125,45 @@ def read_state(out_dir: str | Path) -> dict[str, Any] | None:
     if not isinstance(document, dict):
         return None
     return document
+
+
+def read_launch_meta(out_dir: str | Path) -> dict[str, Any]:
+    """What the launcher recorded about this run, for the header and tab.
+
+    ``scripts/paper_session.sh`` writes ``launch.cmd`` (the command line) and
+    ``launch.env`` (``KEY=value`` lines, including ``PID`` and ``STARTED_UTC``) into the
+    out dir. Both are optional (a hand-started session has neither), and every field
+    degrades to ``None`` rather than raising. ``market`` defaults to ``us_equity``, the
+    CLI's own default, when ``--market`` is absent.
+    """
+    out_path = Path(out_dir)
+    flags: dict[str, str] = {}
+    try:
+        tokens = shlex.split((out_path / LAUNCH_CMD_FILENAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        tokens = []
+    for i, token in enumerate(tokens):
+        if token.startswith("--") and i + 1 < len(tokens) and not tokens[i + 1].startswith("--"):
+            flags[token[2:]] = tokens[i + 1]
+    env: dict[str, str] = {}
+    try:
+        for line in (out_path / LAUNCH_ENV_FILENAME).read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.partition("=")
+            if sep:
+                env[key.strip()] = value.strip()
+    except OSError:
+        pass
+    pid = env.get("PID", "")
+    return {
+        "market": flags.get("market", "us_equity") if tokens else None,
+        "strategy": flags.get("strategy"),
+        "interval": flags.get("interval"),
+        "symbols": flags.get("symbols"),
+        "max_position": _to_float(flags.get("max-position")),
+        "supervised": env.get("MODE") == "systemd",
+        "pid": int(pid) if pid.isdigit() else None,
+        "started_utc": env.get("STARTED_UTC"),
+    }
 
 
 def read_log_lines(out_dir: str | Path) -> list[str]:
@@ -309,6 +351,7 @@ def build_live_payload(
 
     return {
         "out_dir": str(out_path),
+        "meta": read_launch_meta(out_path),
         "state": state,
         "log_tail": log_lines[-log_tail_lines:] if log_tail_lines else list(log_lines),
         "chart": _chart_geometry(parsed),
