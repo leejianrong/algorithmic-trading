@@ -1772,3 +1772,12 @@ Known gap: the drawdown halt latch resets on restart.
 `trading dashboard --serve --live-dir results/paper` (the out root holding `.last-launch`) now
 resolves the newest run on every request, so a supervised restart's fresh `--out` no longer
 strands the view. A plain session dir still works as before.
+
+## 2026-12-23 — Live dashboard themes (ALG-100)
+
+The live view moves to the recorder design's tokens (`dashboard/live_theme.py`), in light and
+dark. It follows the OS until the viewer picks System, Light or Dark; the pick is stored in
+`localStorage` and applied in `<head>` before paint. A unit test keeps every text pair at WCAG AA
+in both themes. Checked in a browser: toggle switches the page and chart, survives reload, console
+clean. Fonts (Archivo, Martian Mono) load from Google Fonts with system fallbacks; the finished-run
+export keeps its own stylesheet.
