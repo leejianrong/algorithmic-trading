@@ -1871,3 +1871,12 @@ Not done: the exit status in the tooltip, because no artifact records it (system
 page stays read-only over files). Only the chart is chained; fills, holdings and counters are the
 current run's. The real crypto runs here cannot show a mark (the earlier ones wrote no bar), so
 it was checked on a synthetic two-run fixture. Also: a data-URI favicon, so the console is clean.
+
+## 2026-12-23 — Dashboard as an always-on user service (ALG-110)
+
+`deploy/systemd/trading-dashboard.service`: loopback-only (127.0.0.1:8000), pointed at
+`results/paper`, runs `.venv/bin/trading` directly so it never syncs the venv under a live
+session, `Restart=on-failure`. Installed and enabled on this machine (lingering is on): it
+answered 200, and after a SIGKILL of its process systemd brought it back in about 5 s on a new
+pid. The hand-started dashboard that held port 8000 was stopped first. `docs/pc-host.md` has the
+install steps. Liveness lamps read `/proc`, so it must run on the sessions' host.

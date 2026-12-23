@@ -73,3 +73,16 @@ def test_the_unit_restarts_a_crash_but_not_a_clean_exit_or_bad_flags() -> None:
     assert int(unit["StartLimitIntervalSec"]) >= 600
     # No secret may live in the unit.
     assert "ALPACA" not in _UNIT.read_text()
+
+
+def test_the_dashboard_unit_is_loopback_only_and_never_syncs_the_venv() -> None:
+    unit_path = _UNIT.with_name("trading-dashboard.service")
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.optionxform = str  # type: ignore[assignment, method-assign]
+    parser.read(unit_path)
+    start = parser["Service"]["ExecStart"]
+    assert "--host 127.0.0.1" in start
+    assert ".venv/bin/trading" in start  # not `uv run`, which may sync (ALG-110)
+    assert "--no-sync" in start or "uv run" not in start
+    assert parser["Service"]["Restart"] == "on-failure"
+    assert "ALPACA" not in unit_path.read_text()
