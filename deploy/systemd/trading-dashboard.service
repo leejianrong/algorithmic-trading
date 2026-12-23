@@ -1,0 +1,20 @@
+# Always-on dashboard for the paper sessions (ALG-110). Install: docs/pc-host.md.
+#
+# Read-only and loopback-only: it lists the run folders under results/paper and reads the files
+# the sessions write (ADR-0075). It never talks to the broker and holds no credentials.
+# It runs the venv's `trading` directly, so it never syncs the environment under a live session
+# (a base `uv sync` removes the alpaca extra the session imports lazily).
+[Unit]
+Description=Paper trading dashboard (read-only, localhost)
+StartLimitIntervalSec=600
+StartLimitBurst=10
+
+[Service]
+Type=simple
+WorkingDirectory=%h/projects/algorithmic-trading
+ExecStart=%h/projects/algorithmic-trading/.venv/bin/trading dashboard --serve --live-dir results/paper --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
