@@ -128,7 +128,7 @@ def test_bars_that_completed_while_shut_are_history_not_trades() -> None:
         engine,
         strategy,  # type: ignore[arg-type]
         ["AAA"],
-        _WakeFeed(clock),  # type: ignore[arg-type]
+        _WakeFeed(clock),
         clock,
         poll_interval=timedelta(minutes=5),
         warmup=False,
