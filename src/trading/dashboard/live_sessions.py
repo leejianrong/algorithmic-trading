@@ -13,7 +13,7 @@ and reads the files the launcher and the session wrote.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +21,7 @@ from trading.dashboard.live_health import build_health
 from trading.dashboard.live_payload import (
     build_live_payload,
     read_launch_meta,
+    read_series,
     read_state,
     resolve_live_dir,
 )
@@ -54,6 +55,7 @@ def discover(root: Path) -> list[dict[str, Any]]:
                 "strategy": meta["strategy"],
                 "interval": meta["interval"],
                 "started": meta["started_utc"],
+                "supervised": meta["supervised"],
                 "sort": meta["started_utc"] or datetime.fromtimestamp(mtime).isoformat(),
             }
         )
@@ -95,6 +97,62 @@ def _quick_state(run: dict[str, Any]) -> dict[str, str]:
         max_drawdown=1.0,
     )
     return session_state(health, state)
+
+
+# A supervised restart comes back within a minute or so; this bounds how long a gap between
+# one run's last bar and the next run's start still counts as the same session.
+CHAIN_MAX_GAP = timedelta(hours=2)
+MAX_CHAIN_POINTS = 2000
+
+
+def _parse(ts: Any) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def restart_chain(runs: list[dict[str, Any]], current: Path) -> list[dict[str, Any]]:
+    """The runs that make up ``current``'s session, oldest first (``current`` last).
+
+    Walks back through earlier runs of the same market while both are supervised and the
+    earlier run's last bar is within :data:`CHAIN_MAX_GAP` of the later run's start (either
+    side: a bar's stamp is its open time, so it can postdate the next start).
+    Unsupervised (tmux) restarts do not chain: nothing says they were a restart.
+    """
+    by_name = {r["name"]: r for r in runs}
+    cur = by_name.get(current.name)
+    if cur is None:
+        return []
+    same = sorted((r for r in runs if r["market"] == cur["market"]), key=lambda r: r["sort"])
+    idx = same.index(cur)
+    chain = [cur]
+    while idx > 0:
+        later, earlier = same[idx], same[idx - 1]
+        if not (later["supervised"] and earlier["supervised"]):
+            break
+        state = read_state(earlier["path"])
+        end, start = _parse(state and state.get("ts")), _parse(later["started"])
+        if end is None or start is None or abs(start - end) > CHAIN_MAX_GAP:
+            break
+        chain.insert(0, earlier)
+        idx -= 1
+    return chain
+
+
+def chained_series(
+    chain: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """One equity series across a chain, and a mark where each later run began."""
+    series: list[dict[str, Any]] = []
+    marks: list[dict[str, Any]] = []
+    for n, run in enumerate(chain):
+        if n:
+            marks.append({"index": len(series), "ts": run["started"]})
+        series.extend(read_series(run["path"]))
+    cut = max(0, len(series) - MAX_CHAIN_POINTS)
+    return series[cut:], [{**m, "index": m["index"] - cut} for m in marks if m["index"] >= cut]
 
 
 def finished_runs(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -147,6 +205,11 @@ def build_dashboard_payload(
         else session_state(payload["health"], payload["state"])
     )
     payload["finished"] = finished
+    payload["restart_marks"] = []
+    if not finished:
+        chain = restart_chain(runs, chosen)
+        if len(chain) > 1:
+            payload["series"], payload["restart_marks"] = chained_series(chain)
     payload["view"] = "runs" if runs_view else "session"
 
     older = finished_runs(runs)

@@ -26,6 +26,8 @@ CHART_CSS = """
 .strip .plotbox { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .strip .start { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 5 4; }
 .strip .trace { fill: none; stroke: var(--pen); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.strip .restart line { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 3 3; }
+.strip .restart path { fill: var(--warn); }
 .strip .pen { fill: var(--panel); stroke: var(--pen); stroke-width: 3; }
 .strip text { fill: var(--muted); font-size: 11px; font-family: "Martian Mono", ui-monospace, monospace; }
 .strip text.lane { fill: var(--ink); }
@@ -63,7 +65,7 @@ function laneText(p) {
   if (p.sells) { parts.push(plural(p.sells, "sell", "sells")); }
   return parts.join(" ");
 }
-function stripChart(series) {
+function stripChart(series, marks) {
   var n = series.length, W = 860, X0 = 70, X1 = 840, Y0 = 20, Y1 = 260;
   var eq = series.map(function (p) { return p.equity; });
   var lo = Math.min.apply(null, eq), hi = Math.max.apply(null, eq);
@@ -86,6 +88,13 @@ function stripChart(series) {
     '<circle class="pen" cx="' + xOf(n - 1).toFixed(1) + '" cy="' + yOf(eq[n - 1]).toFixed(1) + '" r="7"/>' +
     '<text x="' + X0 + '" y="276" text-anchor="start">' + esc(series[0].ts) + "</text>" +
     '<text x="' + X1 + '" y="276" text-anchor="end">' + esc(series[n - 1].ts) + "</text>";
+  (marks || []).forEach(function (m) {
+    if (m.index < 0 || m.index >= n) { return; }
+    var x = xOf(m.index).toFixed(1);
+    svg += '<g class="restart"><title>Restarted ' + esc(hhmm(m.ts)) + " UTC</title>" +
+      '<line x1="' + x + '" x2="' + x + '" y1="' + Y0 + '" y2="' + Y1 + '"/>' +
+      '<path d="M' + (x - 6) + "," + (Y0 - 1) + " L" + (+x + 6) + "," + (Y0 - 1) + " L" + x + "," + (Y0 + 10) + 'Z"/></g>';
+  });
   var lastLabel = -1000;
   series.forEach(function (p, i) {
     if (!p.buys && !p.sells) { return; }
@@ -103,10 +112,10 @@ function renderOverview(data) {
   var st = data.state, series = data.series || [];
   var asOf = st && st.ts ? String(st.ts).slice(11, 16) + " UTC" : "";
   var chart = series.length
-    ? stripChart(series)
+    ? stripChart(series, data.restart_marks)
     : '<p class="muted">No completed bars yet.</p>';
   var plot = '<section class="panel plot"><div class="panel-head"><h2>Equity ' +
-    info("the equity chart", "Dashed line is where the session began. The ringed dot is the latest bar; older bars scroll left. Ticks under the plot mark bars that traded.") +
+    info("the equity chart", "Dashed line is where the session began. The ringed dot is the latest bar; older bars scroll left. Ticks under the plot mark bars that traded; a dashed amber line marks a restart.") +
     '</h2><span class="stamp">' + esc(asOf) + "</span></div>" + chart + "</section>";
   var equity = st ? st.equity : null;
   var first = series.length ? series[0].equity : null;
