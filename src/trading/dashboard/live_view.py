@@ -103,12 +103,6 @@ function num(v, digits) {
   if (v === null || v === undefined || isNaN(v)) { return "n/a"; }
   return Number(v).toFixed(digits === undefined ? 4 : digits);
 }
-function renderLogTail(lines) {
-  if (!lines || lines.length === 0) {
-    return '<p class="muted">No bars logged yet.</p>';
-  }
-  return '<pre class="log">' + esc(lines.join("\n")) + "</pre>";
-}
 var MARKET_NAMES = {crypto: "Crypto", us_equity: "US equity"};
 function sessionState(data) {
   var st = data.state;
@@ -138,8 +132,7 @@ function renderApp(data) {
     out += renderOverview(data);
     out += '<div class="pair">' + renderHoldings(data) + renderSlippage(data) + "</div>";
   }
-  out += '<section class="panel"><h2>Recent bars</h2>' +
-    renderLogTail(data.log_tail) + "</section>";
+  out += renderFills(data) + renderDecisions(data);
   document.getElementById("app").innerHTML = out;
   document.getElementById("tabs").innerHTML = renderTabs(data);
 }

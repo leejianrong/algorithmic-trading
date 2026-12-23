@@ -115,3 +115,31 @@ def test_fills_rows_come_from_the_divergence_csv(tmp_path: Path) -> None:
     }
     assert fills[1]["outcome"] == "rejected" and fills[1]["price"] is None
     assert read_fills(tmp_path / "nowhere") == []
+
+
+def test_decision_text_names_trades_clamps_and_rejections() -> None:
+    from trading.dashboard.live_payload import decision_text, parse_log_line
+
+    line = (
+        "2026-12-21 08:00  decision: target LINK/USD 10%  |  fills: SELL 20555.2972 DOGE/USD @ "
+        "0.0483  |  CLAMP LINK/USD→127.1579 (clamped 1208.000456→127.157943: position cap 1%)  |  "
+        "REJECT BUY CAT (rejected: gross exposure cap 100%)  |  equity: $99,850.77  exposure: 3.6%"
+    )
+    point = parse_log_line(line)
+    assert point is not None
+    text = decision_text(point)
+    assert "Sold DOGE" in text
+    assert "Clamped LINK" in text and "position cap 1%" in text
+    assert "Rejected buy CAT (gross exposure cap 100%)" in text
+
+
+def test_a_quiet_bar_reads_hold_and_decisions_are_newest_first(tmp_path: Path) -> None:
+    (tmp_path / "paper_session.log").write_text(_LOG)
+    decisions = build_live_payload(tmp_path)["decisions"]
+    assert [d["ts"] for d in decisions] == [
+        "2026-12-21 08:05",
+        "2026-12-21 08:00",
+        "2026-12-21 07:55",
+    ]
+    assert decisions[0]["text"] == "Hold"
+    assert decisions[2]["text"] == "Bought BTC, DOGE"

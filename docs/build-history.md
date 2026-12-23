@@ -1816,3 +1816,13 @@ name averaged down can read above the cap, and the bar is not flagged for it. Sl
 fill (last 12) against the divergence model's mean bps, mean realized in the header; "Not tracked"
 without `--divergence`. The payload gains `fills` (per-fill rows from `fill_divergence.csv`), which
 the fills table (ALG-105) reuses. Replaces the old positions table and divergence tiles.
+
+## 2026-12-23 — Fills table and decisions log (ALG-105)
+
+Fills: newest first from `fill_divergence.csv` (Time, Symbol, Side, Qty, Fill, Quote, Slip bps;
+a rejected order shows its outcome in the Fill column), scrolling inside the panel with a sticky
+header; "Not tracked" without `--divergence`. Decisions: the payload now carries `decisions`
+(newest first, `decision_text()`): "Bought BTC, DOGE", "Clamped LINK (position cap 1%)",
+"Rejected buy CAT (gross exposure cap 100%)", "Halted: new entries blocked", else "Hold". Clamps and
+rejections are never omitted. Two bugs caught in the browser: a helper constant deleted by my own
+edit (blank tab), and ISO timestamps rendering as 00:00.
