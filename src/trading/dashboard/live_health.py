@@ -183,3 +183,121 @@ def build_health(
         "restarts": restarts,
         "cost": cost,
     }
+
+
+def _clock(ts: Any) -> str:
+    parsed = _parse_ts(ts)
+    return parsed.astimezone(UTC).strftime("%H:%M") if parsed else ""
+
+
+def _mmss(seconds: float) -> str:
+    s = max(0, round(seconds))
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def _ago(seconds: float) -> str:
+    minutes = max(0, round(seconds / 60))
+    return f"{minutes} min ago" if minutes < 120 else f"{minutes // 60} h ago"
+
+
+def _pct(v: float | None, digits: int = 1) -> str:
+    return "n/a" if v is None else f"{v * 100:.{digits}f}%"
+
+
+def build_lamps(health: dict[str, Any]) -> list[dict[str, str]]:
+    """The six annunciator lamps: ``name``, ``level``, ``state`` word, ``detail``, ``tip``.
+
+    Words and details are decided here, not in the page script, so each failure
+    state in the design (crashed and restarted, halted, gave up) is a unit test.
+    Text that tells the viewer what to do (a restart clears a halt) is kept in
+    ``detail``; explanations live in ``tip``, behind the (i).
+    """
+    proc, bars = health["process"], health["bars"]
+    halt, rej = health["halt"], health["rejections"]
+    rst, cost = health["restarts"], health["cost"]
+
+    since = _clock(proc.get("started_utc"))
+    pid = f"pid {proc['pid']}" if proc.get("pid") else ""
+    process_detail = " · ".join(x for x in (pid, f"since {since}" if since else "") if x)
+    if proc["state"] == "down":
+        process_detail = f"{pid} not running".strip()
+
+    last = _clock(bars.get("last_ts"))
+    if bars["state"] == "flowing":
+        bars_detail = f"{last} UTC · next {_mmss(bars['next_in_s'])}"
+    elif bars["state"] == "late":
+        bars_detail = f"{last} UTC · {_mmss(-bars['next_in_s'] - BAR_GRACE_SECONDS)} overdue"
+    elif bars["state"] == "stale":
+        bars_detail = f"{last} UTC · {_ago(-bars['next_in_s'] + (bars['interval_s'] or 0))}"
+    elif bars["state"] == "asleep":
+        bars_detail = f"last {last} UTC · venue shut"
+    else:
+        bars_detail = ""
+
+    dd = halt.get("drawdown")
+    if halt["level"] == "bad":
+        halt_detail = f"drawdown {_pct(dd)} · exits only · a restart clears it"
+    elif halt["level"] == "unknown":
+        halt_detail = f"stopped at {_pct(dd)} from peak" if dd is not None else ""
+    else:
+        halt_detail = f"{_pct(dd)} from peak"
+
+    word = {"ok": "In line", "watch": "Watch", "bad": "High", "unknown": "Unknown"}[cost["level"]]
+    cost_detail = (
+        f"{cost['mean_bps']:.1f} vs {cost['model_bps']:.0f} bps"
+        if cost.get("mean_bps") is not None and cost.get("model_bps")
+        else ""
+    )
+    restart_word = {"ok": "None", "watch": "Watch", "bad": "Exhausted"}[rst["level"]]
+    rej_word = {"ok": "None", "watch": "Seen", "unknown": "Unknown"}[rej["level"]]
+
+    return [
+        {
+            "name": "Process",
+            "level": proc["level"],
+            "state": proc["state"].capitalize(),
+            "detail": process_detail,
+            "tip": "Whether the session process is running, and since when.",
+        },
+        {
+            "name": "Bars",
+            "level": bars["level"],
+            "state": bars["state"].capitalize(),
+            "detail": bars_detail,
+            "tip": "Time of the last completed bar and the wait for the next one. "
+            "Turns amber when a bar is overdue and red after a full missed bar. "
+            "An equity session reads Asleep while the venue is shut.",
+        },
+        {
+            "name": "Halt",
+            "level": halt["level"],
+            "state": "Unknown" if halt["level"] == "unknown" else halt["state"].capitalize(),
+            "detail": halt_detail,
+            "tip": f"Drawdown from the equity peak against the {_pct(halt['limit'], 0)} limit. "
+            "At the limit the halt latches and stops new entries; exits still run. "
+            "Amber from 75% of the limit.",
+        },
+        {
+            "name": "Rejections",
+            "level": rej["level"],
+            "state": rej_word,
+            "detail": f"guardrail {rej['guardrail']} · venue {rej['venue']}",
+            "tip": "Orders vetoed by a risk guardrail, and orders the venue refused.",
+        },
+        {
+            "name": "Restarts",
+            "level": rst["level"],
+            "state": restart_word,
+            "detail": f"{rst['today']} today",
+            "tip": "Runs of this market started today beyond the first. A deliberate stop and "
+            "start counts. Three failed starts in an hour and the unit stops retrying.",
+        },
+        {
+            "name": "Cost",
+            "level": cost["level"],
+            "state": word,
+            "detail": cost_detail,
+            "tip": "Mean realised slippage against what the cost model assumes. Amber from 2 "
+            "times the model, red from 4 times. Unknown below the minimum paired fills.",
+        },
+    ]

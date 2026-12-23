@@ -49,7 +49,7 @@ from pathlib import Path
 from typing import Any
 
 from trading.config import RiskConfig
-from trading.dashboard.live_health import build_health
+from trading.dashboard.live_health import build_health, build_lamps
 from trading.dashboard.payload import (
     CHART_HEIGHT,
     CHART_WIDTH,
@@ -459,6 +459,7 @@ def build_live_payload(
         "out_dir": str(out_path),
         "meta": meta,
         "health": health,
+        "lamps": build_lamps(health),
         "state": state,
         "log_tail": log_lines[-log_tail_lines:] if log_tail_lines else list(log_lines),
         "chart": _chart_geometry(parsed),

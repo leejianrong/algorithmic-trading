@@ -1838,3 +1838,14 @@ the minimum sample). Each carries a `level` (ok / watch / bad / unknown); a dead
 turns the data lamps `unknown` rather than leaving last bar's "ok" on screen. Run against the
 finished crypto session it reads process down, bars stale. Limits: needs the dashboard on the
 session's host; holidays read as late, not asleep.
+
+## 2026-12-23 — Annunciator lamp panel (ALG-107)
+
+Six lamps (Process, Bars, Halt, Rejections, Restarts, Cost) above the chart, each with a colour, a
+glyph (● ▲ ■ ◐) and a word, so colour is never the only signal; a frozen run's data lamps read
+`Unknown`. `build_lamps()` decides every word and detail in Python (the design's crashed, halted
+and gave-up states are unit-tested fixtures); the page only draws them, and the session tab now
+reads Stopped / Halted / Asleep from the same health facts. Only "a restart clears it" (on a
+latched halt) stays on the surface as text; everything else is behind each lamp's (i). The unit's
+"gave up" (three starts in an hour) shows as Process Down plus a Restarts watch: today's count is a
+day-level number, not the unit's one-hour window.
