@@ -105,10 +105,16 @@ function num(v, digits) {
 }
 var MARKET_NAMES = {crypto: "Crypto", us_equity: "US equity"};
 function sessionState(data) {
-  var st = data.state;
-  if (!st) { return {glyph: "◐", word: "Waiting", cls: "wait"}; }
-  if (st.halted) { return {glyph: "■", word: "Halted", cls: "bad"}; }
-  return {glyph: "●", word: "Running", cls: "ok"};
+  var st = data.state, h = data.health || {};
+  if (!st) { return {glyph: "\u25D0", word: "Waiting", cls: "wait"}; }
+  if (h.process && h.process.level === "bad" || h.bars && h.bars.level === "bad") {
+    return {glyph: "\u25A0", word: "Stopped", cls: "bad"};
+  }
+  if (st.halted) { return {glyph: "\u25A0", word: "Halted", cls: "bad"}; }
+  if (h.bars && h.bars.state === "asleep") {
+    return {glyph: "\u25D0", word: "Asleep", cls: "wait"};
+  }
+  return {glyph: "\u25CF", word: "Running", cls: "ok"};
 }
 function renderTabs(data) {
   var meta = data.meta || {};
@@ -129,7 +135,7 @@ function renderApp(data) {
     out += '<section class="panel"><p class="muted">Waiting for the session&#39;s first ' +
       "completed bar (paper_state.json has not been written yet).</p></section>";
   } else {
-    out += renderOverview(data);
+    out += renderLamps(data) + renderOverview(data);
     out += '<div class="pair">' + renderHoldings(data) + renderSlippage(data) + "</div>";
   }
   out += renderFills(data) + renderDecisions(data);

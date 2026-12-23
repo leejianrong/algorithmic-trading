@@ -11,6 +11,18 @@ are never constants here.
 from __future__ import annotations
 
 PANELS_CSS = """
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; padding: 12px; background: var(--board); border-radius: 6px; margin-bottom: 16px; }
+.lamp { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 3px; min-height: 74px; }
+.lamp.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.lamp.watch { background: var(--watch-bg); color: var(--watch-fg); }
+.lamp.bad { background: var(--bad-bg); color: var(--bad-fg); }
+.lamp.unknown { background: var(--unk-bg); color: var(--unk-fg); }
+.lamp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lamp .eng { display: inline-flex; align-items: center; gap: 6px; }
+.lamp .ib { color: inherit; }
+.lamp .ib:hover, .lamp .ih.open .ib { background: transparent; box-shadow: 0 0 0 2px currentColor; }
+.lamp .ib:hover > span, .lamp .ih.open .ib > span { color: inherit; }
+.lamp-detail { font: 0.75rem "Martian Mono", ui-monospace, monospace; }
 .scroll { max-height: 340px; overflow: auto; }
 .scroll thead th { position: sticky; top: 0; background: var(--panel); }
 td.r, th.r { text-align: right; }
@@ -142,5 +154,19 @@ function renderDecisions(data) {
   }).join("") + "</div>" : '<p class="muted">No bars yet.</p>';
   return '<section class="panel"><div class="panel-head"><h2>Decisions ' +
     info("decisions", "Newest first. Clamps and rejections are always shown.") + "</h2></div>" + body + "</section>";
+}
+"""
+
+PANELS_JS += r"""
+var LAMP_GLYPH = {ok: "●", watch: "▲", bad: "■", unknown: "◐"};
+function renderLamps(data) {
+  var lamps = data.lamps || [];
+  if (!lamps.length) { return ""; }
+  return '<div class="board">' + lamps.map(function (l) {
+    return '<div class="lamp ' + esc(l.level) + '"><div class="lamp-top"><span class="eng">' +
+      esc(l.name) + " " + info(l.name, l.tip) + '</span><span class="eng">' +
+      LAMP_GLYPH[l.level] + " " + esc(l.state) + '</span></div><span class="lamp-detail">' +
+      esc(l.detail) + "</span></div>";
+  }).join("") + "</div>";
 }
 """
