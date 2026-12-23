@@ -79,6 +79,9 @@ _STAMP_DECISION_RE = re.compile(
 
 # The trailing segment every `_format_bar` line ends with:
 # "equity: $12,345.67  exposure: 12.3%".
+# The one-off line the session logs before its first bar: "Warmup: primed 512 completed bar(s)".
+_WARMUP_RE = re.compile(r"^Warmup: primed (\d+) completed bar")
+
 _EQUITY_RE = re.compile(r"equity: \$([0-9,]+\.\d+)\s+exposure: ([0-9.]+)%")
 
 
@@ -228,6 +231,8 @@ def parse_log_line(line: str) -> dict[str, Any] | None:
         "ts": head.group("stamp"),
         "decision": head.group("decision"),
         "fills": fills,
+        "buys": fills.count("BUY ") if fills else 0,
+        "sells": fills.count("SELL ") if fills else 0,
         "clamps": clamps,
         "rejections": rejections,
         "halted_now": halted_now,
@@ -298,6 +303,7 @@ def read_divergence_summary(out_dir: str | Path) -> dict[str, Any] | None:
     except csv.Error:
         return {
             "row_count": 0,
+            "filled_count": 0,
             "paired_count": 0,
             "min_paired_fills": MIN_PAIRED_FILLS,
             "sufficient_sample": False,
@@ -318,6 +324,7 @@ def read_divergence_summary(out_dir: str | Path) -> dict[str, Any] | None:
     paired = len(realized)
     return {
         "row_count": len(rows),
+        "filled_count": sum(1 for r in rows if r.get("live_outcome") == "filled"),
         "paired_count": paired,
         "min_paired_fills": MIN_PAIRED_FILLS,
         "sufficient_sample": paired >= MIN_PAIRED_FILLS,
@@ -345,6 +352,8 @@ def build_live_payload(
     state = read_state(out_path)
     log_lines = read_log_lines(out_path)
     parsed = [point for line in log_lines if (point := parse_log_line(line)) is not None]
+    bars = len(parsed)
+    primed = next((int(m.group(1)) for line in log_lines if (m := _WARMUP_RE.match(line))), None)
     if max_chart_points and len(parsed) > max_chart_points:
         parsed = parsed[-max_chart_points:]
     divergence = read_divergence_summary(out_path)
@@ -355,5 +364,11 @@ def build_live_payload(
         "state": state,
         "log_tail": log_lines[-log_tail_lines:] if log_tail_lines else list(log_lines),
         "chart": _chart_geometry(parsed),
+        "series": [
+            {"ts": p["ts"], "equity": p["equity"], "buys": p["buys"], "sells": p["sells"]}
+            for p in parsed
+        ],
+        "bars": bars,
+        "primed_bars": primed,
         "divergence": divergence,
     }

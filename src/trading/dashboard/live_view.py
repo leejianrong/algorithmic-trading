@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from trading.dashboard.live_chart import CHART_CSS, CHART_JS
 from trading.dashboard.live_components import INFO_CSS, INFO_JS, info_html
 from trading.dashboard.live_theme import (
     FONT_LINKS,
@@ -118,34 +119,6 @@ function renderPositions(positions) {
   return '<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Qty</th>' +
     "<th>Avg price</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
 }
-function renderChart(chart) {
-  var points = chart && chart.equity_points;
-  if (!points) {
-    return '<p class="muted">No completed bars yet.</p>';
-  }
-  var width = chart.width, height = chart.height;
-  var marginLeft = 64, marginRight = 16, marginTop = 16, marginBottom = 28;
-  var viewW = width + marginLeft + marginRight, viewH = height + marginTop + marginBottom;
-  var svg = '<svg class="chart" viewBox="0 0 ' + viewW + " " + viewH +
-    '" role="img" aria-label="Live equity curve" preserveAspectRatio="none">' +
-    '<g transform="translate(' + marginLeft + "," + marginTop + ')">' +
-    '<rect class="frame" x="0" y="0" width="' + width + '" height="' + height + '" />' +
-    '<polyline class="equity" points="' + esc(points) + '" /></g>' +
-    '<text class="axis" x="' + (marginLeft - 6) + '" y="' + (marginTop + 4) +
-    '" text-anchor="end">' + esc(money(chart.y_max)) + "</text>" +
-    '<text class="axis" x="' + (marginLeft - 6) + '" y="' + (marginTop + height) +
-    '" text-anchor="end">' + esc(money(chart.y_min)) + "</text>";
-  if (chart.start_ts) {
-    svg += '<text class="axis" x="' + marginLeft + '" y="' + (marginTop + height + 18) +
-      '" text-anchor="start">' + esc(chart.start_ts) + "</text>";
-  }
-  if (chart.end_ts) {
-    svg += '<text class="axis" x="' + (marginLeft + width) + '" y="' + (marginTop + height + 18) +
-      '" text-anchor="end">' + esc(chart.end_ts) + "</text>";
-  }
-  svg += "</svg>";
-  return svg;
-}
 function renderDivergence(d) {
   if (!d) {
     return '<section class="panel"><h2>Fill divergence</h2>' +
@@ -195,26 +168,10 @@ function renderApp(data) {
     out += '<section class="panel"><p class="muted">Waiting for the session&#39;s first ' +
       "completed bar (paper_state.json has not been written yet).</p></section>";
   } else {
-    var badge = state.halted
-      ? '<span class="badge halted">HALTED</span>'
-      : '<span class="badge ok">RUNNING</span>';
-    out += '<section class="panel"><div class="facts">' +
-      '<div class="fact"><span class="fact-label">Status</span><span class="fact-value">' +
-      badge + "</span></div>" +
-      '<div class="fact"><span class="fact-label">As of</span><span class="fact-value">' +
-      esc(state.ts) + "</span></div>" +
-      '<div class="fact"><span class="fact-label">Equity</span><span class="fact-value">' +
-      esc(money(state.equity)) + "</span></div>" +
-      '<div class="fact"><span class="fact-label">Exposure</span><span class="fact-value">' +
-      esc(pct(state.exposure)) + "</span></div>" +
-      '<div class="fact"><span class="fact-label">Cash</span><span class="fact-value">' +
-      esc(money(state.cash)) + "</span></div>" +
-      "</div></section>";
+    out += renderOverview(data);
     out += '<section class="panel"><h2>Positions</h2>' +
       renderPositions(state.positions) + "</section>";
   }
-  out += '<section class="panel"><h2>Equity curve</h2>' +
-    renderChart(data.chart) + "</section>";
   out += '<section class="panel"><h2>Recent bars</h2>' +
     renderLogTail(data.log_tail) + "</section>";
   out += renderDivergence(data.divergence);
@@ -274,7 +231,7 @@ def render_live_html(payload: dict[str, Any]) -> str:
 <title>Live paper session dashboard</title>
 <script>{HEAD_SCRIPT}</script>
 {FONT_LINKS}
-<style>{LIVE_STYLE}{INFO_CSS}{_TAB_CSS}</style>
+<style>{LIVE_STYLE}{INFO_CSS}{_TAB_CSS}{CHART_CSS}</style>
 </head>
 <body>
 <div class="wrap">
@@ -291,6 +248,9 @@ def render_live_html(payload: dict[str, Any]) -> str:
 </script>
 <script>
 {INFO_JS}
+</script>
+<script>
+{CHART_JS}
 </script>
 <script>
 {_render_script(POLL_INTERVAL_MS)}
