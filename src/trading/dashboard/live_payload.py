@@ -44,9 +44,12 @@ import json
 import re
 import shlex
 import statistics
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from trading.config import RiskConfig
+from trading.dashboard.live_health import build_health
 from trading.dashboard.payload import (
     CHART_HEIGHT,
     CHART_WIDTH,
@@ -163,6 +166,7 @@ def read_launch_meta(out_dir: str | Path) -> dict[str, Any]:
         "interval": flags.get("interval"),
         "symbols": flags.get("symbols"),
         "max_position": _to_float(flags.get("max-position")),
+        "max_drawdown": _to_float(flags.get("max-drawdown")),
         "supervised": env.get("MODE") == "systemd",
         "pid": int(pid) if pid.isdigit() else None,
         "started_utc": env.get("STARTED_UTC"),
@@ -412,6 +416,7 @@ def read_fills(out_dir: str | Path, *, limit: int = MAX_FILL_ROWS) -> list[dict[
 def build_live_payload(
     out_dir: str | Path,
     *,
+    now: datetime | None = None,
     log_tail_lines: int = DEFAULT_LOG_TAIL_LINES,
     max_chart_points: int = DEFAULT_MAX_CHART_POINTS,
 ) -> dict[str, Any]:
@@ -432,18 +437,33 @@ def build_live_payload(
     if max_chart_points and len(parsed) > max_chart_points:
         parsed = parsed[-max_chart_points:]
     divergence = read_divergence_summary(out_path)
+    meta = read_launch_meta(out_path)
+    fills = read_fills(out_path)
+    series = [
+        {"ts": p["ts"], "equity": p["equity"], "buys": p["buys"], "sells": p["sells"]}
+        for p in parsed
+    ]
+    health = build_health(
+        out_path,
+        meta=meta,
+        state=state,
+        series=series,
+        rejections=sum(len(p["rejections"]) for p in parsed),
+        fills=fills,
+        divergence=divergence,
+        max_drawdown=meta["max_drawdown"] or RiskConfig().max_drawdown_pct,
+        now=now,
+    )
 
     return {
         "out_dir": str(out_path),
-        "meta": read_launch_meta(out_path),
+        "meta": meta,
+        "health": health,
         "state": state,
         "log_tail": log_lines[-log_tail_lines:] if log_tail_lines else list(log_lines),
         "chart": _chart_geometry(parsed),
-        "series": [
-            {"ts": p["ts"], "equity": p["equity"], "buys": p["buys"], "sells": p["sells"]}
-            for p in parsed
-        ],
-        "fills": read_fills(out_path),
+        "series": series,
+        "fills": fills,
         "decisions": [
             {
                 "ts": p["ts"],

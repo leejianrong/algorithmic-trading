@@ -1826,3 +1826,15 @@ header; "Not tracked" without `--divergence`. Decisions: the payload now carries
 "Rejected buy CAT (gross exposure cap 100%)", "Halted: new entries blocked", else "Hold". Clamps and
 rejections are never omitted. Two bugs caught in the browser: a helper constant deleted by my own
 edit (blank tab), and ISO timestamps rendering as 00:00.
+
+## 2026-12-23 — Session health in the live payload (ALG-106)
+
+`dashboard/live_health.py` adds `health` to the payload: process (pid and `/proc`, guarded against
+pid reuse), bars (last bar, seconds to the next, flowing / late / stale; an equity session is
+"asleep" outside 09:30-16:00 ET weekdays), halt (drawdown from the series peak against the
+`--max-drawdown` limit, default 20%), rejections (guardrail and venue), restarts (runs of the same
+market started today beyond the first) and cost (mean realized against the model, `unknown` below
+the minimum sample). Each carries a `level` (ok / watch / bad / unknown); a dead or stale session
+turns the data lamps `unknown` rather than leaving last bar's "ok" on screen. Run against the
+finished crypto session it reads process down, bars stale. Limits: needs the dashboard on the
+session's host; holidays read as late, not asleep.
