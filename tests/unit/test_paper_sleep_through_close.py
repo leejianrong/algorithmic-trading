@@ -9,7 +9,7 @@ from trading.clock import FakeClock
 from trading.data.fake import FakeAdapter
 from trading.engine import STOP_SILENCE_TOLERANCE, Engine, PaperSession
 from trading.strategies.buy_and_hold import BuyAndHold
-from trading.types import Portfolio
+from trading.types import Bar, Portfolio
 
 START = datetime(2024, 1, 5, 21, 0, tzinfo=UTC)  # a Friday after the close
 OPEN = datetime(2024, 1, 8, 14, 30, tzinfo=UTC)  # the Monday open
@@ -94,3 +94,51 @@ def test_flag_requires_live_and_alpaca_broker(tmp_path) -> None:  # type: ignore
     )  # fmt: skip
     assert result.exit_code == 2
     assert "--sleep-through-close needs --live" in result.output
+
+
+class _WakeFeed:
+    """Empty while the venue is shut; on the first poll after the open it reveals the
+    bars that completed before the open (pre-market) together with the first real one."""
+
+    def __init__(self, clock: FakeClock) -> None:
+        self._clock = clock
+
+    def poll(self, symbols: list[str], lookback: int) -> list[tuple[datetime, dict[str, Bar]]]:
+        if self._clock.now() < OPEN:
+            return []
+        stamps = [OPEN - timedelta(minutes=90), OPEN - timedelta(minutes=5), OPEN]
+        return [(t, {"AAA": Bar("AAA", t, 100.0, 101.0, 99.0, 100.0, 1_000)}) for t in stamps]
+
+
+class _Recorder:
+    def __init__(self) -> None:
+        self.seen: list[datetime] = []
+
+    def on_bar(self, ts: datetime, bars: dict[str, Bar], context: object) -> list[object]:
+        self.seen.append(ts)
+        return []
+
+
+def test_bars_that_completed_while_shut_are_history_not_trades() -> None:
+    """ALG-112: waking at the open must not act on pre-open bars (they trade stale prices)."""
+    clock = FakeClock(START)
+    engine = Engine(FakeAdapter([]), SimulatedBroker(Portfolio(cash=1_000.0)))
+    strategy = _Recorder()
+    session = PaperSession(
+        engine,
+        strategy,  # type: ignore[arg-type]
+        ["AAA"],
+        _WakeFeed(clock),
+        clock,
+        poll_interval=timedelta(minutes=5),
+        warmup=False,
+        next_open=lambda: OPEN if clock.now() < OPEN else None,
+    )
+    session.run(max_new_bars=1, max_empty_polls=6, max_polls=20)
+    assert strategy.seen == [OPEN]
+    # ...but they are still in the history the strategy will look back over.
+    history = session.state.history["AAA"]
+    assert [b.ts for b in history][:2] == [
+        OPEN - timedelta(minutes=90),
+        OPEN - timedelta(minutes=5),
+    ]

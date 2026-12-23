@@ -1890,3 +1890,12 @@ focus ring 3 px, an (i) opens on focus and Escape closes it. Found and fixed: po
 off the screen edge (the left/right flip fit neither side for a button mid-screen; now shifted
 into the viewport), and at 375 px the charts shrank to unreadable text (now a minimum width inside
 a horizontal scroll). Not done: a visual regression suite; this was a one-off manual pass.
+
+## 2026-12-23 — Waking from sleep primes the missed bars as history (ALG-112)
+
+Found by reading the first live equity session: on waking at the open it traded pre-open bars.
+`PaperSession` now sets a cutoff when it sleeps; bars stamped before it are primed as history
+(`prime_history`), logged as "woke at the open: N bar(s) completed while shut primed as history",
+and trading resumes with the first bar at or after the open. Failing test first (the strategy saw
+the pre-open bars), then green. A session that never sleeps (crypto) is untouched. The running
+equity session predates the fix and only gets it on a restart, which was not done.

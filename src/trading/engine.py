@@ -728,6 +728,9 @@ class PaperSession:
         # consecutive quiet polls seen shut; see ``_sleep_through_close``.
         self._next_open = next_open
         self._shut_quiet = 0
+        # After a sleep, bars stamped before this instant completed while the venue was
+        # shut (pre-market). They are history, not signals: ALG-112.
+        self._history_before: datetime | None = None
         # Why the session ended; None until it has (ADR-0083).
         self.stop: SessionStop | None = None
 
@@ -833,6 +836,7 @@ class PaperSession:
         logger.info("venue shut; sleeping until the next open at %s", opens.isoformat())
         self._clock.sleep_until(opens)
         self._shut_quiet = 0
+        self._history_before = opens
         return True
 
     def _absorb_warmup(self, fresh: Feed) -> None:
@@ -902,6 +906,27 @@ class PaperSession:
                 empty_polls = 0
                 self._clock.sleep_until(self._next_due())
                 continue
+
+            if self._history_before is not None:
+                # Bars that completed while the venue was shut carry pre-open prices.
+                # Trading them would send stale decisions in at the open, so they are
+                # primed as history (ADR-0042) and the session trades from the open on.
+                cutoff = self._history_before
+                stale = [(ts, bars) for ts, bars in fresh if ts < cutoff]
+                if stale:
+                    prime_history(self._state, stale)
+                    self._seen.update(ts for ts, _ in stale)
+                    logger.info(
+                        "woke at the open: %d bar(s) completed while shut primed as history",
+                        len(stale),
+                    )
+                    fresh = [(ts, bars) for ts, bars in fresh if ts >= cutoff]
+                if fresh:
+                    self._history_before = None
+                elif stale:
+                    empty_polls = 0  # absorbing the backlog is progress, not silence
+                    self._clock.sleep_until(self._next_due())
+                    continue
 
             for ts, bars in fresh:
                 outcome = self._engine._step(self._strategy, ts, bars, self._state)
