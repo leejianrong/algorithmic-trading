@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (embedded CSS/JS strings read better unwrapped)
 """Render a live-session payload into a self-polling HTML page (ADR-0075).
 
 This is the live counterpart to :mod:`trading.dashboard.static_export`: instead
@@ -49,6 +50,8 @@ _TAB_CSS = """
   background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
   color: var(--ink); text-decoration: none;
 }
+.tab.ghost { border-style: dashed; justify-content: center; }
+.tab-state.unknown { color: var(--muted); }
 .tab.active { border: 2px solid var(--ink); padding: 9px 15px; }
 .eng {
   font: 700 0.75rem Archivo, system-ui, sans-serif; font-stretch: 78%;
@@ -103,42 +106,47 @@ function num(v, digits) {
   if (v === null || v === undefined || isNaN(v)) { return "n/a"; }
   return Number(v).toFixed(digits === undefined ? 4 : digits);
 }
-var MARKET_NAMES = {crypto: "Crypto", us_equity: "US equity"};
-function sessionState(data) {
-  var st = data.state, h = data.health || {};
-  if (!st) { return {glyph: "\u25D0", word: "Waiting", cls: "wait"}; }
-  if (h.process && h.process.level === "bad" || h.bars && h.bars.level === "bad") {
-    return {glyph: "\u25A0", word: "Stopped", cls: "bad"};
-  }
-  if (st.halted) { return {glyph: "\u25A0", word: "Halted", cls: "bad"}; }
-  if (h.bars && h.bars.state === "asleep") {
-    return {glyph: "\u25D0", word: "Asleep", cls: "wait"};
-  }
-  return {glyph: "\u25CF", word: "Running", cls: "ok"};
+var GLYPH = {ok: "\u25CF", bad: "\u25A0", unknown: "\u25D0"};
+function tabHtml(t) {
+  var s = t.state || {word: "", level: "unknown"};
+  return '<a class="tab' + (t.active ? " active" : "") + '" href="' + esc(t.href) + '" title="' +
+    esc(t.title || "") + '"' + (t.active ? ' aria-current="page"' : "") + '><span class="eng">' +
+    esc(t.label) + '</span><span class="tab-detail">' + esc(t.detail || "") +
+    '</span><span class="tab-state ' + esc(s.level) + '">' + GLYPH[s.level] + " " + esc(s.word) +
+    "</span></a>";
 }
 function renderTabs(data) {
-  var meta = data.meta || {};
-  var s = sessionState(data);
-  var name = MARKET_NAMES[meta.market] || meta.market || "Session";
-  var detail = [meta.strategy, meta.interval].filter(Boolean).join(" · ");
-  var runTip = data.out_dir
-    ? labelTip(detail || "run folder", "Run folder: " + data.out_dir)
-    : esc(detail);
-  return '<div class="tab active" aria-current="true"><span class="eng">Ch 1 · ' +
-    esc(name) + '</span><span class="tab-detail">' + runTip + '</span><span class="tab-state ' +
-    s.cls + '">' + s.glyph + " " + s.word + "</span></div>";
+  var html = (data.tabs || []).map(tabHtml).join("");
+  if (data.finished_count) {
+    html += '<a class="tab ghost' + (data.finished_active ? " active" : "") + '" href="?runs=1"' +
+      (data.finished_active ? ' aria-current="page"' : "") + '><span class="tab-detail">Finished runs</span>' +
+      '<span class="tab-state">' + esc(String(data.finished_count)) + " earlier</span></a>";
+  }
+  return html;
 }
+function renderRuns(data) {
+  var rows = (data.runs || []).map(function (r) {
+    return '<tr><td><a href="?run=' + encodeURIComponent(r.name) + '">' + esc(r.name) + "</a></td><td>" +
+      esc(MARKETS[r.market] || r.market) + "</td><td>" + esc([r.strategy, r.interval].filter(Boolean).join(" \u00b7 ")) +
+      '</td><td class="r">' + esc(r.equity === null ? "n/a" : money(r.equity)) + "</td></tr>";
+  }).join("");
+  return '<section class="panel"><div class="panel-head"><h2>Finished runs</h2></div><div class="table-wrap"><table>' +
+    '<thead><tr><th>Run</th><th>Market</th><th>Strategy</th><th class="r">Last equity</th></tr></thead><tbody>' +
+    rows + "</tbody></table></div></section>";
+}
+var MARKETS = {crypto: "Crypto", us_equity: "US equity"};
 function renderApp(data) {
   var state = data.state;
   var out = "";
-  if (!state) {
-    out += '<section class="panel"><p class="muted">Waiting for the session&#39;s first ' +
-      "completed bar (paper_state.json has not been written yet).</p></section>";
+  if (data.view === "runs") {
+    out = renderRuns(data);
+  } else if (!state) {
+    out += '<section class="panel"><p class="muted">Waiting for the first completed bar.</p></section>';
   } else {
-    out += renderLamps(data) + renderOverview(data);
+    out += (data.finished ? "" : renderLamps(data)) + renderOverview(data);
     out += '<div class="pair">' + renderHoldings(data) + renderSlippage(data) + "</div>";
   }
-  out += renderFills(data) + renderDecisions(data);
+  if (data.view !== "runs") { out += renderFills(data) + renderDecisions(data); }
   document.getElementById("app").innerHTML = out;
   document.getElementById("tabs").innerHTML = renderTabs(data);
 }
@@ -152,7 +160,7 @@ function clearConnBanner() {
 }
 var lastKey = null;
 function poll() {
-  fetch("/api/live")
+  fetch("/api/live" + window.location.search)
     .then(function (r) {
       if (!r.ok) { throw new Error("bad status " + r.status); }
       return r.json();

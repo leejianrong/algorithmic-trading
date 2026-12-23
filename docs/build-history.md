@@ -1849,3 +1849,14 @@ reads Stopped / Halted / Asleep from the same health facts. Only "a restart clea
 latched halt) stays on the surface as text; everything else is behind each lamp's (i). The unit's
 "gave up" (three starts in an hour) shows as Process Down plus a Restarts watch: today's count is a
 day-level number, not the unit's one-hour window.
+
+## 2026-12-23 — Several sessions on one dashboard (ALG-108)
+
+Pointed at `results/paper`, the dashboard (`dashboard/live_sessions.py`) finds every run folder,
+keeps the newest of each market as a tab (Ch 1 · Crypto, Ch 2 · US equity, each with its own state
+word) and lists the rest under Finished runs. `?session=<market>`, `?run=<folder>` and `?runs=1`
+select; the page polls with the same query, so a tab is a shareable URL; a `run` that is not a
+plain child folder is ignored. An older run opens as Finished with no lamps. A single run dir (no
+child runs) behaves exactly as before. First look at the real out root showed the equity session
+from 12-21 still alive and asleep, 170 fills, equity $97,682 (-0.98%), 9 guardrail rejections.
+The integration test for the routes needs httpx and runs in CI only.

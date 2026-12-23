@@ -129,3 +129,22 @@ def test_live_api_follows_the_last_launch_pointer(tmp_path: Path) -> None:
 
     (tmp_path / ".last-launch").write_text(str(second))  # a supervised restart
     assert client.get("/api/live").json()["out_dir"] == str(second)
+
+
+def test_live_api_switches_session_and_lists_finished_runs(tmp_path: Path) -> None:
+    for name, market, started in (
+        ("a1", "crypto", "2026-12-21T07:00:00Z"),
+        ("a2", "crypto", "2026-12-21T08:00:00Z"),
+        ("b1", "us_equity", "2026-12-21T07:30:00Z"),
+    ):
+        run = tmp_path / name
+        run.mkdir()
+        _write_session(run)
+        (run / "launch.cmd").write_text(f"uv run trading paper --market {market}\n")
+        (run / "launch.env").write_text(f"STARTED_UTC={started}\n")
+    client = TestClient(create_live_app(tmp_path))
+    equity = client.get("/api/live", params={"session": "us_equity"}).json()
+    assert equity["out_dir"].endswith("b1")
+    runs = client.get("/api/live", params={"runs": 1}).json()
+    assert runs["view"] == "runs" and [r["name"] for r in runs["runs"]] == ["a1"]
+    assert client.get("/", params={"run": "a1"}).status_code == 200
