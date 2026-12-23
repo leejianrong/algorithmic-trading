@@ -413,6 +413,16 @@ def read_fills(out_dir: str | Path, *, limit: int = MAX_FILL_ROWS) -> list[dict[
     return fills[-limit:] if limit else fills
 
 
+def read_series(out_dir: str | Path) -> list[dict[str, Any]]:
+    """Per-bar ``{ts, equity, buys, sells}`` parsed from the session log, oldest first."""
+    points = (parse_log_line(line) for line in read_log_lines(out_dir))
+    return [
+        {"ts": p["ts"], "equity": p["equity"], "buys": p["buys"], "sells": p["sells"]}
+        for p in points
+        if p is not None
+    ]
+
+
 def build_live_payload(
     out_dir: str | Path,
     *,

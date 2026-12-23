@@ -200,7 +200,8 @@ def render_live_html(payload: dict[str, Any]) -> str:
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Live paper session dashboard</title>
+<title>Paper desk</title>
+<link rel="icon" href="data:," />
 <script>{HEAD_SCRIPT}</script>
 {FONT_LINKS}
 <style>{LIVE_STYLE}{INFO_CSS}{_TAB_CSS}{CHART_CSS}{PANELS_CSS}</style>

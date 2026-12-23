@@ -1860,3 +1860,14 @@ plain child folder is ignored. An older run opens as Finished with no lamps. A s
 child runs) behaves exactly as before. First look at the real out root showed the equity session
 from 12-21 still alive and asleep, 170 fills, equity $97,682 (-0.98%), 9 guardrail rejections.
 The integration test for the routes needs httpx and runs in CI only.
+
+## 2026-12-23 — Restart marks on the equity chart (ALG-109)
+
+A supervised run that follows another of the same market (both launched by the unit, the earlier
+run's last bar within 2 h of the later run's start) is chained: one trace across the new run
+folder, a dashed amber line and notch where it restarted, hover text "Restarted HH:MM UTC".
+Unsupervised (tmux) starts and long gaps do not chain, since nothing says they were a restart.
+Not done: the exit status in the tooltip, because no artifact records it (systemd holds it; the
+page stays read-only over files). Only the chart is chained; fills, holdings and counters are the
+current run's. The real crypto runs here cannot show a mark (the earlier ones wrote no bar), so
+it was checked on a synthetic two-run fixture. Also: a data-URI favicon, so the console is clean.
