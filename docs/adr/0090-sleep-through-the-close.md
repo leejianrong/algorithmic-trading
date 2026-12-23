@@ -38,3 +38,11 @@ did not exist.
 - Not exercised against the real venue yet: the SDK read is `pragma: no cover` and the
   session logic is covered with fakes. First real use should be a supervised overnight
   session (ALG-53).
+
+## Amendment (2026-12-23, ALG-112): bars that completed while shut are history
+
+The first real wake (equity, 2026-12-21) replayed the 13:00-14:25 UTC pre-open bars as live and
+sent their decisions in at the 14:30:14 open: five fills, about $101k, averaging 60 bps adverse.
+After a sleep, any bar stamped before the open is now primed as history (ADR-0042), with no
+strategy call and no order; trading starts with the first bar at or after the open. A venue that
+never sleeps (crypto) never sets the cutoff, so its output is unchanged.
