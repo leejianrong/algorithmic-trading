@@ -27,6 +27,7 @@ from typing import Any
 
 from trading.dashboard.live_chart import CHART_CSS, CHART_JS
 from trading.dashboard.live_components import INFO_CSS, INFO_JS, info_html
+from trading.dashboard.live_panels import PANELS_CSS, PANELS_JS
 from trading.dashboard.live_theme import (
     FONT_LINKS,
     HEAD_SCRIPT,
@@ -102,40 +103,6 @@ function num(v, digits) {
   if (v === null || v === undefined || isNaN(v)) { return "n/a"; }
   return Number(v).toFixed(digits === undefined ? 4 : digits);
 }
-function tile(label, value) {
-  return '<div class="tile"><div class="tile-label">' + esc(label) +
-    '</div><div class="tile-value">' + esc(value) + '</div></div>';
-}
-function renderPositions(positions) {
-  var symbols = Object.keys(positions || {});
-  if (symbols.length === 0) {
-    return '<p class="muted">No open positions.</p>';
-  }
-  var rows = symbols.map(function (sym) {
-    var pos = positions[sym] || {};
-    return "<tr><td>" + esc(sym) + "</td><td>" + num(pos.qty, 6) + "</td><td>" +
-      esc(money(pos.avg_price)) + "</td></tr>";
-  }).join("");
-  return '<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>Qty</th>' +
-    "<th>Avg price</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
-}
-function renderDivergence(d) {
-  if (!d) {
-    return '<section class="panel"><h2>Fill divergence</h2>' +
-      '<p class="muted">This session was not run with --divergence, so there is ' +
-      "nothing to compare live fills against.</p></section>";
-  }
-  var tiles = tile("Rows", d.row_count) + tile("Paired fills", d.paired_count) +
-    tile("Mean realized (bps)", num(d.mean_realized_slippage_bps, 2)) +
-    tile("Mean modelled (bps)", num(d.mean_modelled_slippage_bps, 2)) +
-    tile("Median realized (bps)", num(d.median_realized_slippage_bps, 2));
-  var note = d.sufficient_sample
-    ? ""
-    : '<p class="warn">Below ' + d.min_paired_fills + " paired fills (" + d.paired_count +
-      " so far) &mdash; not enough yet to say anything about the cost model.</p>";
-  return '<section class="panel"><h2>Fill divergence</h2><div class="tiles">' + tiles +
-    "</div>" + note + "</section>";
-}
 function renderLogTail(lines) {
   if (!lines || lines.length === 0) {
     return '<p class="muted">No bars logged yet.</p>';
@@ -169,12 +136,10 @@ function renderApp(data) {
       "completed bar (paper_state.json has not been written yet).</p></section>";
   } else {
     out += renderOverview(data);
-    out += '<section class="panel"><h2>Positions</h2>' +
-      renderPositions(state.positions) + "</section>";
+    out += '<div class="pair">' + renderHoldings(data) + renderSlippage(data) + "</div>";
   }
   out += '<section class="panel"><h2>Recent bars</h2>' +
     renderLogTail(data.log_tail) + "</section>";
-  out += renderDivergence(data.divergence);
   document.getElementById("app").innerHTML = out;
   document.getElementById("tabs").innerHTML = renderTabs(data);
 }
@@ -231,7 +196,7 @@ def render_live_html(payload: dict[str, Any]) -> str:
 <title>Live paper session dashboard</title>
 <script>{HEAD_SCRIPT}</script>
 {FONT_LINKS}
-<style>{LIVE_STYLE}{INFO_CSS}{_TAB_CSS}{CHART_CSS}</style>
+<style>{LIVE_STYLE}{INFO_CSS}{_TAB_CSS}{CHART_CSS}{PANELS_CSS}</style>
 </head>
 <body>
 <div class="wrap">
@@ -251,6 +216,7 @@ def render_live_html(payload: dict[str, Any]) -> str:
 </script>
 <script>
 {CHART_JS}
+{PANELS_JS}
 </script>
 <script>
 {_render_script(POLL_INTERVAL_MS)}

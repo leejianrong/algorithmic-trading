@@ -1807,3 +1807,12 @@ that traded, and a readout column (equity, change since the first bar, invested,
 each explained behind a hover label). The payload gains `series` (per-bar equity and buy/sell
 counts), `bars`, `primed_bars` and the divergence `filled_count`. The y axis is fitted to the data
 with round ticks. The old `chart` geometry stays in the payload for now; nothing on the page uses it.
+
+## 2026-12-23 — Holdings bars and slippage dot plot (ALG-104)
+
+`dashboard/live_panels.py`. Holdings: a bar per name, full bar = the per-name cap read from the
+launcher's `--max-position`; weights are at average cost (the state file has no mark price), so a
+name averaged down can read above the cap, and the bar is not flagged for it. Slippage: one dot per
+fill (last 12) against the divergence model's mean bps, mean realized in the header; "Not tracked"
+without `--divergence`. The payload gains `fills` (per-fill rows from `fill_divergence.csv`), which
+the fills table (ALG-105) reuses. Replaces the old positions table and divergence tiles.

@@ -334,6 +334,38 @@ def read_divergence_summary(out_dir: str | Path) -> dict[str, Any] | None:
     }
 
 
+MAX_FILL_ROWS = 200
+
+
+def read_fills(out_dir: str | Path, *, limit: int = MAX_FILL_ROWS) -> list[dict[str, Any]]:
+    """Per-fill rows from ``fill_divergence.csv``, newest last; ``[]`` when absent.
+
+    One row per order the live broker settled: when, what, the fill against the price
+    when it was sent, and the realized and modelled slippage in bps. Rows that did not
+    fill carry ``outcome`` and ``None`` prices. Capped at ``limit`` (the most recent).
+    """
+    try:
+        text = (Path(out_dir) / DIVERGENCE_FILENAME).read_text(encoding="utf-8", newline="")
+        rows = list(csv.DictReader(io.StringIO(text)))
+    except (OSError, csv.Error):
+        return []
+    fills = [
+        {
+            "ts": row.get("live_ts") or row.get("submitted_at"),
+            "symbol": row.get("symbol"),
+            "side": row.get("side"),
+            "outcome": row.get("live_outcome"),
+            "qty": _to_float(row.get("live_qty")),
+            "price": _to_float(row.get("live_price")),
+            "quote": _to_float(row.get("reference_price")),
+            "slippage_bps": _to_float(row.get("realized_slippage_bps")),
+            "modelled_bps": _to_float(row.get("modelled_slippage_bps")),
+        }
+        for row in rows
+    ]
+    return fills[-limit:] if limit else fills
+
+
 def build_live_payload(
     out_dir: str | Path,
     *,
@@ -368,6 +400,7 @@ def build_live_payload(
             {"ts": p["ts"], "equity": p["equity"], "buys": p["buys"], "sells": p["sells"]}
             for p in parsed
         ],
+        "fills": read_fills(out_path),
         "bars": bars,
         "primed_bars": primed,
         "divergence": divergence,
