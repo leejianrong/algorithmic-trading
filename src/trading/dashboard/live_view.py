@@ -15,10 +15,9 @@ subsequent poll — goes through the *same* small inline JavaScript function, so
 there is exactly one templating language to keep in sync with
 :mod:`trading.dashboard.live_payload`'s payload shape, not two.
 
-CSS is reused verbatim from :mod:`trading.dashboard.static_export` (``_STYLE``)
-so the live view matches the finished-run dashboard's look — same panel/tile/
-table/chart classes, same light/dark handling — with a small addition for the
-states only a live page has (a halted/running badge, a lost-connection banner).
+CSS comes from :mod:`trading.dashboard.live_theme`: the recorder design in
+light and dark, with a System/Light/Dark toggle (ALG-100). The finished-run
+export keeps its own stylesheet.
 """
 
 from __future__ import annotations
@@ -27,30 +26,18 @@ import html
 import json
 from typing import Any
 
-from trading.dashboard.static_export import _STYLE
+from trading.dashboard.live_theme import (
+    FONT_LINKS,
+    HEAD_SCRIPT,
+    LIVE_STYLE,
+    TOGGLE_SCRIPT,
+    theme_toggle_html,
+)
 
 # How often the page re-fetches `/api/live`. Every read is a handful of small
 # local file reads (`trading.dashboard.live_payload`), so this errs toward
 # "responsive" rather than "gentle on a server" — there is exactly one client.
 POLL_INTERVAL_MS = 5000
-
-_EXTRA_STYLE = """
-.conn-banner {
-  background: var(--halt-bg); color: var(--halt-ink); border: 1px solid var(--halt-ink);
-  border-radius: 8px; padding: 8px 14px; margin-bottom: 14px; font-size: 0.85rem;
-}
-.badge {
-  display: inline-block; padding: 2px 10px; border-radius: 999px;
-  font-size: 0.78rem; font-weight: 600;
-}
-.badge.ok { background: rgba(18,138,90,0.15); color: var(--buy); }
-.badge.halted { background: rgba(192,57,43,0.15); color: var(--sell); }
-pre.log {
-  white-space: pre-wrap; word-break: break-word; font-size: 0.82rem;
-  max-height: 360px; overflow-y: auto; margin: 0;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-}
-"""
 
 
 def _embed_json(payload: dict[str, Any]) -> str:
@@ -234,12 +221,17 @@ def render_live_html(payload: dict[str, Any]) -> str:
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Live paper session dashboard</title>
-<style>{_STYLE}{_EXTRA_STYLE}</style>
+<script>{HEAD_SCRIPT}</script>
+{FONT_LINKS}
+<style>{LIVE_STYLE}</style>
 </head>
 <body>
 <div class="wrap">
-<h1>Live paper session</h1>
-<p class="sub" id="subtitle">{out_dir}</p>
+<div class="topbar">
+<div><h1>Live paper session</h1>
+<p class="sub" id="subtitle">{out_dir}</p></div>
+{theme_toggle_html()}
+</div>
 <div id="conn-banner"></div>
 <div id="app">Loading&hellip;</div>
 </div>
@@ -248,6 +240,9 @@ def render_live_html(payload: dict[str, Any]) -> str:
 </script>
 <script>
 {_render_script(POLL_INTERVAL_MS)}
+</script>
+<script>
+{TOGGLE_SCRIPT}
 </script>
 </body>
 </html>
