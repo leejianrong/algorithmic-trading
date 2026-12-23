@@ -55,7 +55,7 @@ function tickText(v, step) {
   var d = step >= 1 ? 0 : 2;
   return Number(v).toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
 }
-function hhmm(ts) { return String(ts).slice(-5); }
+function hhmm(ts) { var m = /(\d{2}):(\d{2})/.exec(String(ts)); return m ? m[1] + ":" + m[2] : ""; }
 function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 function laneText(p) {
   var parts = [];

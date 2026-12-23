@@ -11,6 +11,15 @@ are never constants here.
 from __future__ import annotations
 
 PANELS_CSS = """
+.scroll { max-height: 340px; overflow: auto; }
+.scroll thead th { position: sticky; top: 0; background: var(--panel); }
+td.r, th.r { text-align: right; }
+td.sym { font-family: Archivo, system-ui, sans-serif; font-weight: 700; }
+td.slipc { color: var(--warn); font-weight: 700; }
+.tape { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.9rem; }
+.tape .t { min-width: 48px; font: 0.78rem "Martian Mono", ui-monospace, monospace; color: var(--muted); }
+.tape .x { flex: 1 1 380px; min-width: 0; }
+.tape .e { font: 0.78rem "Martian Mono", ui-monospace, monospace; color: var(--muted); }
 .pair { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; margin-bottom: 16px; }
 .pair > .panel { flex: 1 1 360px; min-width: 0; margin-bottom: 0; }
 .hold { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
@@ -97,5 +106,41 @@ function renderSlippage(data) {
     body = slipPlot(fills, d.mean_modelled_slippage_bps);
   }
   return '<section class="panel"><div class="panel-head"><h2>Slippage ' + info("slippage", tip) + "</h2>" + stat + "</div>" + body + "</section>";
+}
+"""
+
+PANELS_JS += r"""
+function renderFills(data) {
+  var fills = (data.fills || []).slice().reverse();
+  var tip = "Quote is the price when the order was sent. Slip is the fill price against it, in basis points; positive costs money.";
+  var body;
+  if (!data.divergence) {
+    body = '<p class="muted">Not tracked.</p>';
+    tip = "Start the session with --divergence to list fills with their slippage.";
+  } else if (!fills.length) {
+    body = '<p class="muted">No fills yet.</p>';
+  } else {
+    var rows = fills.map(function (f) {
+      var filled = f.outcome === "filled";
+      return '<tr><td>' + esc(hhmm(f.ts || "")) + '</td><td class="sym">' + esc(f.symbol) + "</td><td>" +
+        esc(f.side === "buy" ? "Buy" : f.side === "sell" ? "Sell" : f.side) + '</td><td class="r">' +
+        esc(filled ? num(f.qty, 4) : "") + '</td><td class="r">' + esc(filled ? num(f.price, 4) : f.outcome) +
+        '</td><td class="r">' + esc(num(f.quote, 4)) + '</td><td class="r slipc">' +
+        esc(filled && f.slippage_bps !== null ? num(f.slippage_bps, 1) : "") + "</td></tr>";
+    }).join("");
+    body = '<div class="table-wrap scroll"><table><thead><tr><th>Time</th><th>Symbol</th><th>Side</th>' +
+      '<th class="r">Qty</th><th class="r">Fill</th><th class="r">Quote</th><th class="r">Slip bps</th></tr></thead><tbody>' +
+      rows + "</tbody></table></div>";
+  }
+  return '<section class="panel"><div class="panel-head"><h2>Fills ' + info("fills", tip) + "</h2></div>" + body + "</section>";
+}
+function renderDecisions(data) {
+  var items = data.decisions || [];
+  var body = items.length ? '<div class="scroll">' + items.map(function (d) {
+    return '<div class="tape"><span class="t">' + esc(hhmm(d.ts)) + '</span><span class="x">' + esc(d.text) +
+      '</span><span class="e">' + esc(money(d.equity)) + " · " + esc(pct(d.exposure)) + "</span></div>";
+  }).join("") + "</div>" : '<p class="muted">No bars yet.</p>';
+  return '<section class="panel"><div class="panel-head"><h2>Decisions ' +
+    info("decisions", "Newest first. Clamps and rejections are always shown.") + "</h2></div>" + body + "</section>";
 }
 """

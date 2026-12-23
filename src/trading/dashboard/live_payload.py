@@ -243,6 +243,49 @@ def parse_log_line(line: str) -> dict[str, Any] | None:
     }
 
 
+_FILL_RE = re.compile(r"(BUY|SELL) [0-9.]+ (\S+) @")
+_CLAMP_RE = re.compile(r"^CLAMP (\S+)→.*?(position cap [0-9.]+%|[^:()]+)\)$")
+_REJECT_RE = re.compile(r"^REJECT (BUY|SELL) (\S+) \((?:rejected: )?(.*)\)$")
+
+
+def _base(symbol: str) -> str:
+    return symbol.split("/")[0]
+
+
+def decision_text(point: dict[str, Any]) -> str:
+    """One short line for a parsed bar: what traded, what was clamped or rejected.
+
+    Clamps and rejections always appear (the dashboard never hides a guardrail
+    action); a bar with nothing to report reads ``Hold``.
+    """
+    parts: list[str] = []
+    fills = point.get("fills") or ""
+    for side, verb in (("BUY", "Bought"), ("SELL", "Sold")):
+        names: list[str] = []
+        for m in _FILL_RE.finditer(fills):
+            if m.group(1) == side and _base(m.group(2)) not in names:
+                names.append(_base(m.group(2)))
+        if names:
+            parts.append(f"{verb} {', '.join(names)}")
+    clamps = [_CLAMP_RE.match(c) for c in point.get("clamps", [])]
+    if any(clamps):
+        names = [_base(m.group(1)) for m in clamps if m]
+        why = next((m.group(2) for m in clamps if m), "")
+        parts.append(f"Clamped {', '.join(dict.fromkeys(names))} ({why})")
+    for raw in point.get("rejections", []):
+        rej = _REJECT_RE.match(raw)
+        parts.append(
+            f"Rejected {rej.group(1).lower()} {_base(rej.group(2))} ({rej.group(3)})"
+            if rej
+            else raw
+        )
+    if point.get("halted_now"):
+        parts.append("Halted: new entries blocked")
+    if point.get("resumed_now"):
+        parts.append("Resumed: new entries allowed")
+    return ". ".join(parts) if parts else "Hold"
+
+
 def _chart_geometry(points: list[dict[str, Any]]) -> dict[str, Any]:
     """Precompute inline-SVG geometry for the live equity curve.
 
@@ -401,6 +444,15 @@ def build_live_payload(
             for p in parsed
         ],
         "fills": read_fills(out_path),
+        "decisions": [
+            {
+                "ts": p["ts"],
+                "text": decision_text(p),
+                "equity": p["equity"],
+                "exposure": p["exposure"],
+            }
+            for p in reversed(parsed[-log_tail_lines:] if log_tail_lines else parsed)
+        ],
         "bars": bars,
         "primed_bars": primed,
         "divergence": divergence,
