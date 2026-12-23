@@ -1789,3 +1789,12 @@ opens on hover, focus or tap, closes on Escape (WCAG 1.4.13) and an outside clic
 inside the viewport. `surface_sentences()` lists sentences left on the page once popovers are
 removed, so a test can fail on a caption. It sees only server-rendered markup; panel text built in
 JS is covered by the browser pass (ALG-111). Checked in a browser at 1360 and 375 px, both themes.
+
+## 2026-12-23 — Dashboard header and session tab (ALG-102)
+
+Live payload gains `meta` (market, strategy, interval, cap, pid, start time) read from the
+launcher's `launch.cmd` / `launch.env`; absent files give `None`s. The page is now "Paper desk"
+with a session tab (market, `strategy · interval`, state word with glyph); the run folder sits in a
+hover tip. The poll skips a re-render when the payload is unchanged, so an open popover is not torn
+down every 5 s. Bug caught in the browser: helper functions were defined after the first render;
+a test now pins the order.
