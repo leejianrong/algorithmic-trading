@@ -26,6 +26,7 @@ import html
 import json
 from typing import Any
 
+from trading.dashboard.live_components import INFO_CSS, INFO_JS, info_html
 from trading.dashboard.live_theme import (
     FONT_LINKS,
     HEAD_SCRIPT,
@@ -38,6 +39,13 @@ from trading.dashboard.live_theme import (
 # local file reads (`trading.dashboard.live_payload`), so this errs toward
 # "responsive" rather than "gentle on a server" — there is exactly one client.
 POLL_INTERVAL_MS = 5000
+
+
+_TITLE_INFO = info_html(
+    "this dashboard",
+    "Reads the files the session writes. It cannot place orders or touch the run.",
+    popover_id="pop-title",
+)
 
 
 def _embed_json(payload: dict[str, Any]) -> str:
@@ -223,12 +231,12 @@ def render_live_html(payload: dict[str, Any]) -> str:
 <title>Live paper session dashboard</title>
 <script>{HEAD_SCRIPT}</script>
 {FONT_LINKS}
-<style>{LIVE_STYLE}</style>
+<style>{LIVE_STYLE}{INFO_CSS}</style>
 </head>
 <body>
 <div class="wrap">
 <div class="topbar">
-<div><h1>Live paper session</h1>
+<div><h1 style="display:flex;align-items:center;gap:8px">Live paper session {_TITLE_INFO}</h1>
 <p class="sub" id="subtitle">{out_dir}</p></div>
 {theme_toggle_html()}
 </div>
@@ -243,6 +251,9 @@ def render_live_html(payload: dict[str, Any]) -> str:
 </script>
 <script>
 {TOGGLE_SCRIPT}
+</script>
+<script>
+{INFO_JS}
 </script>
 </body>
 </html>

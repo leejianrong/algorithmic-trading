@@ -1781,3 +1781,11 @@ dark. It follows the OS until the viewer picks System, Light or Dark; the pick i
 in both themes. Checked in a browser: toggle switches the page and chart, survives reload, console
 clean. Fonts (Archivo, Martian Mono) load from Google Fonts with system fallbacks; the finished-run
 export keeps its own stylesheet.
+
+## 2026-12-23 — Info popover for the live dashboard (ALG-101)
+
+`dashboard/live_components.py`: an (i) button (and a dotted-underline label variant) whose text
+opens on hover, focus or tap, closes on Escape (WCAG 1.4.13) and an outside click, and flips to stay
+inside the viewport. `surface_sentences()` lists sentences left on the page once popovers are
+removed, so a test can fail on a caption. It sees only server-rendered markup; panel text built in
+JS is covered by the browser pass (ALG-111). Checked in a browser at 1360 and 375 px, both themes.
