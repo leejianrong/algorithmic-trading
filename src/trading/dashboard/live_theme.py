@@ -178,6 +178,7 @@ def _build_style() -> str:
 
 _BASE = """
 * { box-sizing: border-box; }
+a { color: var(--pen); }
 body {
   margin: 0; padding: 24px 32px 56px; background: var(--bg); color: var(--ink);
   font: 15px/1.5 Archivo, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;

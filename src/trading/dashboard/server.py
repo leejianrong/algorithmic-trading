@@ -122,19 +122,24 @@ def create_live_app(live_dir: str | Path) -> Any:
     except ImportError as exc:  # pragma: no cover - exercised only without FastAPI
         raise ImportError(_INSTALL_HINT) from exc
 
-    from trading.dashboard.live_payload import build_live_payload, resolve_live_dir
+    from trading.dashboard.live_sessions import build_dashboard_payload
     from trading.dashboard.live_view import render_live_html
 
     path = Path(live_dir)
     app = FastAPI(title="Live paper session dashboard", docs_url=None, redoc_url=None)
 
-    def index() -> Any:
+    def index(session: str | None = None, run: str | None = None, runs: int | None = None) -> Any:
         """Serve the self-polling live HTML page, seeded with the current snapshot."""
-        return HTMLResponse(render_live_html(build_live_payload(resolve_live_dir(path))))
+        payload = build_dashboard_payload(path, session=session, run=run, runs_view=bool(runs))
+        return HTMLResponse(render_live_html(payload))
 
-    def api_live() -> Any:
+    def api_live(
+        session: str | None = None, run: str | None = None, runs: int | None = None
+    ) -> Any:
         """Return the current normalized live payload as JSON (polled by the page)."""
-        return JSONResponse(build_live_payload(resolve_live_dir(path)))
+        return JSONResponse(
+            build_dashboard_payload(path, session=session, run=run, runs_view=bool(runs))
+        )
 
     app.add_api_route("/", index, methods=["GET"], response_class=HTMLResponse)
     app.add_api_route("/api/live", api_live, methods=["GET"])
