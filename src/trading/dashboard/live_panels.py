@@ -41,7 +41,7 @@ td.slipc { color: var(--warn); font-weight: 700; }
 .hold-meta b { color: var(--ink); }
 .track { height: 14px; background: var(--grid-minor); border: 1px solid var(--line); position: relative; }
 .fillbar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
-.slip { width: 100%; height: auto; display: block; }
+.slip { width: 100%; min-width: 420px; height: auto; display: block; }
 .slip text { fill: var(--muted); font-size: 11px; font-family: "Martian Mono", ui-monospace, monospace; }
 .slip text.sym { fill: var(--ink); font-family: Archivo, system-ui, sans-serif; font-weight: 700; font-size: 12px; }
 .slip .grid { stroke: var(--border); }
@@ -115,7 +115,7 @@ function renderSlippage(data) {
   } else if (!fills.length) {
     body = '<p class="muted">No fills yet.</p>';
   } else {
-    body = slipPlot(fills, d.mean_modelled_slippage_bps);
+    body = '<div class="scrollx">' + slipPlot(fills, d.mean_modelled_slippage_bps) + "</div>";
   }
   return '<section class="panel"><div class="panel-head"><h2>Slippage ' + info("slippage", tip) + "</h2>" + stat + "</div>" + body + "</section>";
 }
