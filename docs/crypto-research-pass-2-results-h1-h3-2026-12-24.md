@@ -9,7 +9,7 @@ BTC/USD + ETH/USD, shipped crypto cost model, 2021-01-01..2026-09-12. The forwar
 
 Implemented as `sma_crossover --param fast=1 --param slow={50,100,200}` (a 1-bar average is the
 close). Command: `trading sweep ... --folds 3 --wf-mode anchored --bootstrap`, output in
-`results/research/crypto-pass2/h1_walkforward.{txt,csv}`.
+`research/crypto-pass2/h1_walkforward.{txt,csv}`.
 
 | fold | OOS window | tuned slow | IS Sharpe | OOS Sharpe | 95% CI |
 |---|---|---|---|---|---|
