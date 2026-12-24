@@ -1899,3 +1899,12 @@ Found by reading the first live equity session: on waking at the open it traded 
 and trading resumes with the first bar at or after the open. Failing test first (the strategy saw
 the pre-open bars), then green. A session that never sleeps (crypto) is untouched. The running
 equity session predates the fix and only gets it on a restart, which was not done.
+
+## 2026-12-24 — Crypto pass 2: H1 killed, H3 closes intraday (ALG-98, in progress)
+
+H1 (price above one SMA, BTC+ETH, 1d) fails the frozen walk-forward criteria: mean OOS Sharpe
+-0.12, retention -32%, deflated skill 0.40. A fixed slow=50 beat buy-and-hold over the pooled OOS
+span with guardrails off (+224% vs +149%, drawdown 35% vs 60%): a post-hoc lead only. H3 with the
+measured 76 bps round trip closes 5m-1h on cost. H2/H4 not yet run. Details:
+`docs/crypto-research-pass-2-results-h1-h3-2026-12-24.md`. Also: the equity paper session had ended
+itself on 2026-12-23 16:27Z (host network outage to Alpaca, silence tolerance), holding its book.
