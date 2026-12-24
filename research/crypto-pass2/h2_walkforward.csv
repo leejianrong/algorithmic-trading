@@ -1,0 +1,4 @@
+fold,is_start,is_end,oos_start,oos_end,params,is_sharpe,is_total_return,oos_sharpe,oos_total_return,oos_max_drawdown
+0,2021-01-01,2022-06-05,2022-06-06,2023-11-07,"lookback=30, top_k=3, rebalance_days=30",0.9698,0.999510,0.4326,0.146596,0.521590
+1,2021-01-01,2023-11-07,2023-11-08,2025-04-10,"lookback=30, top_k=3, rebalance_days=30",0.8688,1.943344,-0.0452,-0.182229,0.461651
+2,2021-01-01,2025-04-10,2025-04-11,2026-09-12,"lookback=30, top_k=3, rebalance_days=30",0.7301,2.201430,-0.5525,-0.379748,0.607144

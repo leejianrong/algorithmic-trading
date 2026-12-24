@@ -1,7 +1,7 @@
 # Crypto research pass 2 — H1 and H3 results (2026-12-24)
 
 Scope: [`crypto-research-pass-2-scope-2026-12-09.md`](crypto-research-pass-2-scope-2026-12-09.md), frozen.
-H2 and H4 have **not** been run; this file covers H1 and H3 only. Real Alpaca data, 1d bars,
+H4 has **not** been run; H2 is appended at the end. Real Alpaca data, 1d bars,
 BTC/USD + ETH/USD, shipped crypto cost model, 2021-01-01..2026-09-12. The forward holdout
 (2026-09-13 onward) was **not** looked at: H1 is not a survivor.
 
@@ -59,3 +59,20 @@ Ledger: this run added 9 logged trials (3 parameter sets x 3 folds), 107 carried
 H2 (cross-sectional monthly on `crypto_wide`, 8 trials) and H4 (same H1 setting on all coins, 10)
 remain. Note: H4 is now of limited value, since the H1 parameters it would apply are the ones just
 killed.
+
+## H2 — cross-sectional momentum on `crypto_wide` (added 2026-12-24, same day)
+
+`cross_sectional`, long-only, monthly rebalance, 17 coins, `--max-position 0.35`, grid
+lookback {30, 60, 90} x top_k {3, 5} (6 trials), anchored 3-fold walk-forward. Output in
+`research/crypto-pass2/h2_walkforward.{txt,csv}`.
+
+| fold | OOS window | tuned | IS Sharpe | OOS Sharpe | 95% CI |
+|---|---|---|---|---|---|
+| 0 | 2022-06-06..2023-11-07 | lookback 30, top 3 | +0.97 | +0.43 | [-1.42, +1.85] |
+| 1 | 2023-11-08..2025-04-10 | lookback 30, top 3 | +0.87 | -0.05 | [-1.33, +1.31] |
+| 2 | 2025-04-11..2026-09-12 | lookback 30, top 3 | +0.73 | -0.55 | [-1.86, +0.81] |
+
+Mean OOS Sharpe **-0.06**, retention -6%, 1 of 3 folds profitable, deflated skill 0.47 over 134
+logged trials. **Verdict: killed.** Every interval straddles zero. Budget: 9 of 30 distinct trials
+used (H1 3, H2 6). H4 is not being run (see above). Addendum for the next hypothesis:
+[`crypto-research-pass-2-addendum-2026-12-24.md`](crypto-research-pass-2-addendum-2026-12-24.md).
