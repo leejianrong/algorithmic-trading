@@ -1908,3 +1908,9 @@ span with guardrails off (+224% vs +149%, drawdown 35% vs 60%): a post-hoc lead 
 measured 76 bps round trip closes 5m-1h on cost. H2/H4 not yet run. Details:
 `docs/crypto-research-pass-2-results-h1-h3-2026-12-24.md`. Also: the equity paper session had ended
 itself on 2026-12-23 16:27Z (host network outage to Alpaca, silence tolerance), holding its book.
+
+## 2026-12-24 — Crypto pass 2: H2 killed, H5 pre-registered (ALG-98)
+
+H2 (cross-sectional momentum, `crypto_wide`, monthly, top-3/5): mean OOS Sharpe -0.06, retention
+-6%, deflated skill 0.47: killed. Addendum 1 pre-registers H5, a three-window trend vote on every
+coin with one free parameter (a no-trade band), before anything is run. H4 dropped as redundant.
