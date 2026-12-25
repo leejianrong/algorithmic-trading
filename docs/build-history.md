@@ -1914,3 +1914,9 @@ itself on 2026-12-23 16:27Z (host network outage to Alpaca, silence tolerance), 
 H2 (cross-sectional momentum, `crypto_wide`, monthly, top-3/5): mean OOS Sharpe -0.06, retention
 -6%, deflated skill 0.47: killed. Addendum 1 pre-registers H5, a three-window trend vote on every
 coin with one free parameter (a no-trade band), before anything is run. H4 dropped as redundant.
+
+## 2026-12-25 — Crypto pass 2 ends: no edge found (ALG-98, ALG-116)
+
+`trend_ensemble` (50/100/200-day vote on 17 coins) built test-first and run as pre-registered: mean
+OOS Sharpe -0.04, deflated skill 0.05, pooled drawdown 58%. Killed. Pass 2 verdict: H1, H2, H5
+killed, H3 closes intraday, H4 dropped; hold the benchmark. `docs/crypto-research-pass-2-results-h5-2026-12-25.md`.

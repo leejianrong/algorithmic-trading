@@ -1,0 +1,24 @@
+Dopbase: algorithmic-trading/paper (env_581206), 2 key(s), source=live
+Market:        crypto_24_7 (365 days x 1440 min/day) — 1d annualizes at 365 bars/year; risk posture: halt re-arms after 30 bar(s)
+
+Walk-forward: strategy=trend_ensemble symbols=BTC/USD,ETH/USD,LINK/USD,LTC/USD,BCH/USD,DOGE/USD,UNI/USD,BAT/USD,AAVE/USD,GRT/USD,SUSHI/USD,AVAX/USD,YFI/USD,SHIB/USD,CRV/USD,DOT/USD,XTZ/USD folds=3 mode=anchored tuned on sharpe
+
+fold 0  IS 2021-01-01..2022-06-05 -> OOS 2022-06-06..2023-11-07  [band=0.1]  IS sharpe -0.16 -> OOS sharpe -0.00
+    Sharpe 95% CI: [-1.39, +1.32]  (stationary block bootstrap: 1000 resamples, 60-bar blocks, 519 return periods, seed 20260808)
+      ⚠ the interval straddles zero — this sample cannot distinguish the strategy from having no edge at all; the point estimate is not a finding
+fold 1  IS 2021-01-01..2023-11-07 -> OOS 2023-11-08..2025-04-10  [band=0.1]  IS sharpe -0.22 -> OOS sharpe +0.51
+    Sharpe 95% CI: [-1.85, +2.14]  (stationary block bootstrap: 1000 resamples, 60-bar blocks, 519 return periods, seed 20260808)
+      ⚠ the interval straddles zero — this sample cannot distinguish the strategy from having no edge at all; the point estimate is not a finding
+fold 2  IS 2021-01-01..2025-04-10 -> OOS 2025-04-11..2026-09-12  [band=0.1]  IS sharpe +0.25 -> OOS sharpe -0.61
+    Sharpe 95% CI: [-2.45, +0.68]  (stationary block bootstrap: 1000 resamples, 60-bar blocks, 519 return periods, seed 20260808)
+      ⚠ the interval straddles zero — this sample cannot distinguish the strategy from having no edge at all; the point estimate is not a finding
+
+OUT-OF-SAMPLE mean sharpe -0.04 (in-sample -0.04; degradation -0.01, retained n/a)
+1/3 fold(s) profitable out of sample — this is the number that counts; the in-sample figures are tuned and always flatter.
+
+Trials:        143 scored; the luckiest skill-free one would show Sharpe +0.60 (observed +0.04)
+Deflated:      P(true Sharpe > that null best) = 0.05
+  ⚠ below 0.95 — after discounting for 143 trial(s), this Sharpe is not distinguishable from the best of that many skill-free runs
+  note: the deflation counts 143 trial(s): 9 from this run plus 134 carried over from earlier logged experiment(s) in the ledger — the spread behind the correction is still estimated from this invocation's trials only (the ledger records counts, not each trial's own Sharpe), so this remains a LOWER BOUND twice over: on the trial count made before the ledger existed, and on the spread of the trials it does carry forward
+
+Wrote walk-forward results to research/crypto-pass2/h5_walkforward.csv
