@@ -1920,3 +1920,9 @@ coin with one free parameter (a no-trade band), before anything is run. H4 dropp
 `trend_ensemble` (50/100/200-day vote on 17 coins) built test-first and run as pre-registered: mean
 OOS Sharpe -0.04, deflated skill 0.05, pooled drawdown 58%. Killed. Pass 2 verdict: H1, H2, H5
 killed, H3 closes intraday, H4 dropped; hold the benchmark. `docs/crypto-research-pass-2-results-h5-2026-12-25.md`.
+
+## 2026-12-26 — Crypto pass 3 pre-registered (ALG-117)
+
+Family of 9 mechanisms (25 trials on BTC+ETH, cap 60 for the pass), an "inconclusive" outcome with a
+small forward paper run as its next step, costs at 40/76/120 bps, holdout looked at once.
+`docs/crypto-research-pass-3-scope-2026-12-26.md`.
