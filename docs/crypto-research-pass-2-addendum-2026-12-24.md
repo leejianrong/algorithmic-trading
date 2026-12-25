@@ -57,3 +57,10 @@ then supervised paper. Never overlapping another live session on the one paper a
 
 Wavelet, Kalman, HMM and Hurst variants (they re-parameterise a moving average), machine learning,
 reinforcement learning, intraday anything (closed by H3), liquid-coin reversal, and pairs.
+
+## Clarification (2026-12-25, before any H5 run)
+
+The band is applied **relative to one equal slot** (a change is made only if the target differs from
+the current weight by more than `b / N`), not relative to equity: with 17 coins a slot is at most
+about 5.9% of equity, so a 5-10% equity band would forbid every trade. Exits to zero are never
+blocked by the band. Sweeps and comparisons run with guardrails off, as stated under benchmarks.
