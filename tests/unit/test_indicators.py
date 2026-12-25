@@ -7,10 +7,11 @@ formulas are pinned, including the ``None``-when-too-few-bars guard.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from trading.strategies import indicators as ind
 from trading.strategies.indicators import bollinger, rolling_std, rsi
 from trading.types import Bar
 
@@ -76,3 +77,88 @@ def test_bollinger_bands_sit_num_std_around_the_sma() -> None:
 
 def test_bollinger_none_when_too_few_bars() -> None:
     assert bollinger(_bars([1, 2]), 3) is None
+
+
+# --- ALG-118: EMA, MACD, ATR, ADX, stochastic, Donchian, regression slope ---------------
+
+
+def _hlc(rows: Sequence[tuple[float, float, float]]) -> list[Bar]:
+    base = datetime(2024, 1, 1, tzinfo=UTC)
+    return [
+        Bar("X", base + timedelta(days=i), c, h, lo, c, 1_000) for i, (h, lo, c) in enumerate(rows)
+    ]
+
+
+def _closes(values: list[float]) -> list[Bar]:
+    return _hlc([(v, v, v) for v in values])
+
+
+def test_ema_is_seeded_with_the_sma_then_smoothed() -> None:
+    assert ind.ema(_closes([1, 2, 3, 4, 5]), 3) == pytest.approx(4.0)  # 2 -> 3 -> 4
+    assert ind.ema(_closes([1, 2]), 3) is None
+
+
+def test_macd_on_a_straight_line_is_a_constant_gap_with_zero_histogram() -> None:
+    out = ind.macd(_closes([1, 2, 3, 4, 5, 6]), fast=2, slow=3, signal=2)
+    assert out == pytest.approx((0.5, 0.5, 0.0))
+    assert ind.macd(_closes([1, 2, 3]), fast=2, slow=3, signal=2) is None
+    with pytest.raises(ValueError):
+        ind.macd(_closes([1] * 40), fast=26, slow=12)
+
+
+def test_atr_uses_the_true_range_with_wilder_smoothing() -> None:
+    bars = _hlc([(10, 8, 9), (11, 9, 10), (12, 9, 11)])
+    assert ind.atr(bars, 2) == pytest.approx(2.5)  # TRs 2 and 3
+    bars = _hlc([(10, 8, 9), (11, 9, 10), (12, 9, 11), (11, 10, 10)])
+    assert ind.atr(bars, 2) == pytest.approx(1.75)  # (2.5 * 1 + TR 1) / 2
+    assert ind.atr(bars[:2], 2) is None
+
+
+def test_adx_reads_high_in_a_trend_and_low_in_a_range() -> None:
+    trend = _hlc([(10 + i + 1, 10 + i - 1, 10 + i) for i in range(40)])
+    chop = _hlc([(101, 99, 100 + (1 if i % 2 else -1) * 0.5) for i in range(40)])
+    up, flat = ind.adx(trend, 14), ind.adx(chop, 14)
+    assert up is not None and flat is not None
+    assert 0 <= flat < 20 < 40 < up <= 100
+    assert ind.adx(trend[:27], 14) is None
+
+
+def test_stochastic_places_the_close_in_the_range() -> None:
+    assert ind.stochastic(_closes([1, 3, 2, 3]), k=3, d=2) == pytest.approx((100.0, 75.0))
+    assert ind.stochastic(_closes([5, 5, 5, 5]), k=3, d=2) == pytest.approx((50.0, 50.0))
+    assert ind.stochastic(_closes([1, 2]), k=3, d=2) is None
+
+
+def test_donchian_excludes_the_latest_bar() -> None:
+    bars = _hlc([(8, 5, 6), (9, 4, 6), (7, 6, 6), (50, 1, 40)])
+    assert ind.donchian(bars, 3) == (4, 9)  # the wild last bar is not in its own channel
+    assert ind.donchian(bars[:3], 3) is None
+
+
+def test_regression_slope_is_per_bar_and_relative_to_the_mean() -> None:
+    assert ind.regression_slope(_closes([100, 101, 102, 103]), 4) == pytest.approx(1 / 101.5)
+    assert ind.regression_slope(_closes([5, 5, 5]), 3) == pytest.approx(0.0)
+    with pytest.raises(ValueError):
+        ind.regression_slope(_closes([1, 2]), 1)
+
+
+@pytest.mark.parametrize(
+    ("fn", "is_lagged"),
+    [
+        (lambda b: ind.ema(b, 10), False),
+        (lambda b: ind.macd(b, 5, 10, 3), False),
+        (lambda b: ind.atr(b, 10), False),
+        (lambda b: ind.adx(b, 7), False),
+        (lambda b: ind.stochastic(b, 10, 3), False),
+        (lambda b: ind.donchian(b, 10), True),  # excludes the latest bar by design
+        (lambda b: ind.regression_slope(b, 10), False),
+    ],
+)
+def test_no_look_ahead_a_value_depends_only_on_the_bars_passed(fn, is_lagged) -> None:  # type: ignore[no-untyped-def]
+    rows = [(100 + i + (i % 3), 98 + i - (i % 2), 99 + i) for i in range(60)]
+    past = _hlc(rows)[:40]
+    different_future = _hlc([*rows[:40], *[(1, 0.5, 0.7)] * 20])[:40]
+    assert fn(past) == fn(different_future)
+    changed_now = _hlc([*rows[:39], (101, 60, 61)])
+    if not is_lagged:
+        assert fn(past) != fn(changed_now)

@@ -1926,3 +1926,11 @@ killed, H3 closes intraday, H4 dropped; hold the benchmark. `docs/crypto-researc
 Family of 9 mechanisms (25 trials on BTC+ETH, cap 60 for the pass), an "inconclusive" outcome with a
 small forward paper run as its next step, costs at 40/76/120 bps, holdout looked at once.
 `docs/crypto-research-pass-3-scope-2026-12-26.md`.
+
+## 2026-12-26 — Indicator library for crypto pass 3 (ALG-118)
+
+Added `ema`, `macd`, `atr` and `adx` (Wilder), `stochastic`, `donchian` (excludes the latest bar, so
+a breakout is possible) and `regression_slope` to `strategies/indicators.py`, each with a
+hand-computed test and a test that the value depends only on the bars passed. EMA and Wilder values
+depend slightly on where the window starts (their seed), so strategies must request a fixed history
+length every bar.
