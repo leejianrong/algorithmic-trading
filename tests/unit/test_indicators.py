@@ -162,3 +162,37 @@ def test_no_look_ahead_a_value_depends_only_on_the_bars_passed(fn, is_lagged) ->
     changed_now = _hlc([*rows[:39], (101, 60, 61)])
     if not is_lagged:
         assert fn(past) != fn(changed_now)
+
+
+def _daily(start: datetime, closes: list[float]) -> list[Bar]:
+    return [Bar("X", start + timedelta(days=i), c, c, c, c, 1_000) for i, c in enumerate(closes)]
+
+
+MONDAY = datetime(2024, 1, 1, tzinfo=UTC)  # 2024-01-01 is a Monday
+
+
+def test_weekly_closes_drops_the_week_in_progress() -> None:
+    # Mon..Sun week 1 closes at 7; Mon..Wed week 2 is still open.
+    bars = _daily(MONDAY, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    assert ind.weekly_closes(bars) == [7.0]
+    # Once the Sunday bar exists the week is complete.
+    bars = _daily(MONDAY, [float(i) for i in range(1, 15)])
+    assert ind.weekly_closes(bars) == [7.0, 14.0]
+
+
+def test_a_week_with_a_missing_sunday_completes_when_the_next_week_starts() -> None:
+    bars = _daily(MONDAY, [1, 2, 3, 4, 5, 6])  # Mon..Sat
+    assert ind.weekly_closes(bars) == []
+    bars += _daily(MONDAY + timedelta(days=7), [9.0])
+    assert ind.weekly_closes(bars) == [6.0]
+
+
+def test_weekly_trend_gate_never_reads_the_unfinished_week() -> None:
+    rising = [float(i) for i in range(1, 78)]  # 11 weeks complete + 0 days
+    bars = _daily(MONDAY, rising[:73])  # ends on a Wednesday of week 11
+    before = ind.weekly_trend_up(bars, 5)
+    crashed = [*bars[:-1], Bar("X", bars[-1].ts, 0.1, 0.1, 0.1, 0.1, 1_000)]
+    assert ind.weekly_trend_up(crashed, 5) == before is True
+    assert ind.weekly_trend_up(bars[:20], 5) is None  # fewer than 5 completed weeks
+    with pytest.raises(ValueError):
+        ind.weekly_trend_up(bars, 0)

@@ -225,3 +225,38 @@ def regression_slope(bars: list[Bar], n: int) -> float | None:
     num = sum((i - x_mean) * (y - y_mean) for i, y in enumerate(ys))
     den = sum((i - x_mean) ** 2 for i in range(n))
     return (num / den) / y_mean if y_mean else 0.0
+
+
+def weekly_closes(bars: list[Bar]) -> list[float]:
+    """Closes of the **completed** ISO weeks (Mon-Sun, UTC) found in daily ``bars``.
+
+    A week is complete once a bar from a later week exists or its own last bar is a Sunday.
+    The week still in progress is dropped, so a gate built on this never reads a close the
+    market has not finished making (no look-ahead into the current week).
+    """
+    closes: list[float] = []
+    current: tuple[int, int] | None = None
+    last_close = 0.0
+    for bar in bars:
+        iso = bar.ts.isocalendar()
+        key = (iso.year, iso.week)
+        if current is not None and key != current:
+            closes.append(last_close)
+        current, last_close = key, bar.close
+    if bars and bars[-1].ts.weekday() == 6:
+        closes.append(last_close)
+    return closes
+
+
+def weekly_trend_up(bars: list[Bar], n: int = 10) -> bool | None:
+    """True when the last completed weekly close is above the SMA of the last ``n`` of them.
+
+    A higher-timeframe gate: a daily or faster signal can stand down against a strong weekly
+    trend. ``None`` until ``n`` weeks have completed.
+    """
+    if n <= 0:
+        raise ValueError(f"weekly window must be positive, got {n}")
+    weekly = weekly_closes(bars)
+    if len(weekly) < n:
+        return None
+    return weekly[-1] > sum(weekly[-n:]) / n

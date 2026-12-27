@@ -1941,3 +1941,9 @@ length every bar.
 emitting on state flips like `sma_crossover`. Test-writing note: MACD equals its own signal line on a
 straight ramp and re-arms on a decelerating fall, so it needs curved test series; that is MACD's real
 behaviour, not a bug. F0 (the fixed 50-day filter) needs no new code: `sma_crossover fast=1 slow=50`.
+
+## 2026-12-27 — Weekly trend gate (ALG-121)
+
+`weekly_closes` and `weekly_trend_up` in `strategies/indicators.py`: builds ISO-week closes from daily
+bars, counting a week only once it is complete (a later week exists, or its last bar is a Sunday), so
+a gate never reads the week in progress. Pass-3's reversion strategies use it as the optional gate.
