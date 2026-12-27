@@ -1947,3 +1947,10 @@ behaviour, not a bug. F0 (the fixed 50-day filter) needs no new code: `sma_cross
 `weekly_closes` and `weekly_trend_up` in `strategies/indicators.py`: builds ISO-week closes from daily
 bars, counting a week only once it is complete (a later week exists, or its last bar is a Sunday), so
 a gate never reads the week in progress. Pass-3's reversion strategies use it as the optional gate.
+
+## 2026-12-27 — Pass 3 reversion strategies (ALG-120)
+
+`bollinger_reversion` (buy below the lower band, sell at the mid-line) and `stochastic_reversion`
+(buy %K < 20, sell %K > 80), each with an optional `gate` that allows **entries** only while the
+weekly trend is up (buy dips in rising markets, never in falling ones); exits ignore the gate.
+`LongOrCash` in `trend_family.py` lost its leading underscore as it is now shared.
