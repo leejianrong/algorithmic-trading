@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from trading.config import CostConfig
 from trading.interfaces import StrategyContext
 from trading.sizing import SHARE_PRECISION
 from trading.types import Bar, Order, Side, TargetWeight
@@ -32,8 +33,31 @@ from trading.types import Bar, Order, Side, TargetWeight
 INVESTED_WEIGHT = 0.998
 
 
+MIN_WEIGHT = 0.9
+
+
+def buy_and_hold_for(costs: CostConfig) -> BuyAndHold:
+    """A buy-and-hold whose headroom covers one side's cost, with margin (ALG-127).
+
+    ``INVESTED_WEIGHT`` leaves 20 bps; a venue charging more per side than that rejects the first
+    order. Equity costs (5 bps) stay on ``INVESTED_WEIGHT`` exactly, so equity output is unchanged.
+    """
+    per_side_bps = costs.slippage_bps + costs.taker_fee_bps
+    weight = min(INVESTED_WEIGHT, 1.0 - 2.0 * per_side_bps / 10_000.0)
+    if weight < MIN_WEIGHT:
+        raise ValueError(f"per-side cost of {per_side_bps:g} bps leaves no room to invest")
+    strategy = BuyAndHold()
+    strategy.weight = weight  # an instance override: the class stays parameterless
+    return strategy
+
+
 class BuyAndHold:
     """Allocate once, equally weighted, then hold."""
+
+    # A class attribute, not a constructor argument: buy-and-hold stays parameterless, so a sweep
+    # has nothing to tune and ``free_parameter_count`` stays 0. ``buy_and_hold_for`` overrides it
+    # on an instance.
+    weight: float = INVESTED_WEIGHT
 
     def __init__(self) -> None:
         # The frozen first-bar allocation: symbol -> target weight. ``None`` until
@@ -59,7 +83,7 @@ class BuyAndHold:
             if context.portfolio.positions:
                 self._established = True
                 return []
-            self._allocation = {symbol: INVESTED_WEIGHT / len(bars) for symbol in sorted(bars)}
+            self._allocation = {symbol: self.weight / len(bars) for symbol in sorted(bars)}
 
         # Retry only the legs that never got established. A leg that *is* held is
         # left strictly alone, whatever it is now worth: re-targeting a held
@@ -81,6 +105,7 @@ class BuyAndHold:
             # allocation can be stated as the weights it was defined as. This is
             # the first-bar path, unchanged, so an entry that clears on the first
             # attempt produces exactly the orders it always did.
+            # A rejected attempt leaves nothing held, so each retry asks for a little less.
             return [TargetWeight(symbol, self._allocation[symbol]) for symbol in tradable]
 
         # Partly established: some legs filled, one or more did not. Re-asserting
@@ -91,7 +116,7 @@ class BuyAndHold:
         # with the same headroom the weight carries. When there is no cash left the
         # quantity rounds to zero and nothing is submitted, so an unfundable leg
         # costs one rejection, not one per bar.
-        budget = INVESTED_WEIGHT * max(context.portfolio.cash, 0.0) / len(tradable)
+        budget = self.weight * max(context.portfolio.cash, 0.0) / len(tradable)
         orders: list[Order | TargetWeight] = []
         for symbol in tradable:
             qty = round(budget / bars[symbol].close, SHARE_PRECISION)

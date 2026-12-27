@@ -79,3 +79,24 @@ holdout is for survivors only). Proposed: the plain F0 filter (not the exit vari
 nothing) on the supervised crypto session, daily bars, BTC+ETH, judged against buy-and-hold after a
 pre-committed duration. Before that: fix the buy-and-hold benchmark (rejected-entry retries), and
 ALG-113 (small-account cash rules).
+
+## Addendum (2026-12-27, ALG-127): H0 corrected, three verdicts change
+
+The benchmark defect above is fixed: `buy_and_hold` now sizes its headroom from the venue's per-side
+cost (`buy_and_hold_for`, used by the CLI and by `--benchmark`), so it invests on the first fill bar
+with no rejected orders. On the same BTC+ETH window, with guardrails off, it now returns
+**+90.4%** at the shipped costs (+90.6% at 40 bps round trip, +89.5% at 120 bps): stable across fee
+settings, where the old figure moved between +66% and +149%. The earlier "+149%" was an artefact.
+
+Applying the frozen rule unchanged to the corrected H0 (+90.4%), the pooled return of three
+strategies that were killed for falling below it now clears it, so they become **inconclusive**:
+
+| Run | Pooled return, chosen member | Max drawdown | Corrected verdict |
+|---|---|---|---|
+| F2b MACD 24/52/18 | +119% | 38.2% | inconclusive (drawdown above the 35% bar) |
+| F4 ADX-gated SMA50, threshold 25 | +125% | 22.7% | inconclusive |
+| F6 stochastic reversion, ungated | +116% | 47.8% | inconclusive (drawdown far above the bar) |
+
+Every other verdict stands (F1c and F7b die on Sharpe <= 0; the rest are below even +90%). The
+correction favours the strategies, so it is stated here rather than applied quietly. Nothing
+survives either way: no deflated skill reaches 0.95.

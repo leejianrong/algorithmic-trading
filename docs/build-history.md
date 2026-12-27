@@ -1984,3 +1984,12 @@ strategies (under the frozen H0). Inconclusive: the fixed 50-day filter and its 
 unstable across cost settings (+91% to +149%) because rejected entries are retried; a clean 50/50
 hold is about +98%. Three rows would flip from killed to inconclusive against it, disclosed in
 `docs/crypto-research-pass-3-results-2026-12-27.md`. Holdout not looked at.
+
+## 2026-12-27 — Crypto buy-and-hold benchmark fixed (ALG-127)
+
+`buy_and_hold` sized to 99.8% of cash, so on a 30-60 bps venue the first order was rejected and
+retried until a gap-down left room, entering weeks late (+66% to +149% for the same BTC+ETH hold).
+`buy_and_hold_for(costs)` now sets the headroom from the venue's per-side cost; the CLI backtest and
+`--benchmark` use it. Equity costs keep `INVESTED_WEIGHT` exactly, so equity output is unchanged
+(existing funding tests untouched). Corrected H0 is +90.4%; pass-3 addendum records three verdicts
+that move from killed to inconclusive.

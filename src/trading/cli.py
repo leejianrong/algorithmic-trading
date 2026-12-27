@@ -232,6 +232,7 @@ from trading.strategies import (
     get_strategy,
     required_history_bars,
 )
+from trading.strategies.buy_and_hold import BuyAndHold, buy_and_hold_for
 from trading.sweep import (
     CostSensitivitySummary,
     EdgeDeath,
@@ -1158,7 +1159,10 @@ def _run_benchmark(
     bench_broker = SimulatedBroker(Portfolio(cash=cash), costs)
     engine = Engine(adapter, bench_broker, Guardrails(RiskConfig.unlimited()))
     try:
-        bench = engine.run(get_strategy(strategy_name), symbols, start, end)
+        bench_strategy = get_strategy(strategy_name)
+        if isinstance(bench_strategy, BuyAndHold) and costs is not None:
+            bench_strategy = buy_and_hold_for(costs)
+        bench = engine.run(bench_strategy, symbols, start, end)
     except EmptyUniverseError as exc:
         typer.echo(
             f"warning: {display} could not be run, continuing without it — {exc}",
@@ -1517,6 +1521,9 @@ def backtest(
     except ValueError as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(2) from exc
+
+    if isinstance(strat, BuyAndHold):
+        strat = buy_and_hold_for(costs)  # headroom that covers this venue's per-side cost (ALG-127)
 
     adapter = _make_adapter(source, cache_dir, seed, freq)
     if min_adv is not None:
