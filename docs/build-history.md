@@ -1934,3 +1934,10 @@ a breakout is possible) and `regression_slope` to `strategies/indicators.py`, ea
 hand-computed test and a test that the value depends only on the bars passed. EMA and Wilder values
 depend slightly on where the window starts (their seed), so strategies must request a fixed history
 length every bar.
+
+## 2026-12-27 — Pass 3 trend strategies (ALG-119)
+
+`ema_cross`, `macd_cross`, `donchian_breakout` and `adx_trend` (F1-F4 of the pass-3 scope), long-or-cash,
+emitting on state flips like `sma_crossover`. Test-writing note: MACD equals its own signal line on a
+straight ramp and re-arms on a decelerating fall, so it needs curved test series; that is MACD's real
+behaviour, not a bug. F0 (the fixed 50-day filter) needs no new code: `sma_crossover fast=1 slow=50`.

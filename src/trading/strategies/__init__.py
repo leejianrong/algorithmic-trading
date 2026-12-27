@@ -18,6 +18,7 @@ from trading.strategies.mean_reversion import MeanReversion
 from trading.strategies.momentum import Momentum
 from trading.strategies.sma_crossover import SmaCrossover
 from trading.strategies.trend_ensemble import TrendEnsemble
+from trading.strategies.trend_family import AdxTrend, DonchianBreakout, EmaCross, MacdCross
 from trading.strategies.trend_following import TrendFollowing
 
 # A factory per name so each run gets a fresh, un-shared strategy instance.
@@ -30,6 +31,10 @@ STRATEGIES: dict[str, Callable[[], Strategy]] = {
     "cross_sectional": CrossSectional,
     "trend_following": TrendFollowing,
     "trend_ensemble": TrendEnsemble,
+    "ema_cross": EmaCross,
+    "macd_cross": MacdCross,
+    "donchian_breakout": DonchianBreakout,
+    "adx_trend": AdxTrend,
 }
 
 
