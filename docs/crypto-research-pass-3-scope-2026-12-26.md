@@ -73,3 +73,13 @@ perpetual and funding-rate trades are out of scope (long-only spot).
 
 Survivors: holdout once, wide basket, then supervised paper. Nothing here changes pass 2's verdict.
 Caveats stated in pass 2 apply: about one crypto cycle, survivor coins, daily bars only.
+
+## Clarification (2026-12-27, before any pass-3 run)
+
+- **Which member is judged.** For a grid, the "pooled OOS raw return vs H0" and drawdown rules are
+  applied to the member the walk-forward tuner chose in the **last** fold (the one that would be
+  deployed). Every member's pooled numbers are still reported, and every member counts as a trial.
+- **Grids that are not a cross product** (F1 and F2 pairs, F7's three patterns, F8's three exit
+  types) run as separate sweeps, one member each, in `scripts/pass3_run.py`; trials are unchanged
+  (25). The script refuses to run if its planned count differs from this table.
+- `gate` is a 0/1 parameter. Sweeps and pooled backtests use `--no-guardrails --max-position 0.5`.

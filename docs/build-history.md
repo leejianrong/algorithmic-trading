@@ -1969,3 +1969,9 @@ is pass-3's F8 (price above SMA50 plus any exit). Intrabar stop fills are not mo
 `strategies/candles.py`, no free parameters (buy a pattern bar that follows a 3-bar decline, hold 5
 bars). The decline is measured on the bar *before* the pattern: a big green engulfing bar closes above
 the decline by construction, so testing the pattern bar itself could never fire.
+
+## 2026-12-27 — Pass 3 run harness (ALG-124)
+
+`scripts/pass3_run.py` runs the frozen family (16 sweeps, 25 trials, refuses any other count),
+pooled OOS backtests for every grid member, and BTC+ETH buy-and-hold on the same basis, writing
+`research/crypto-pass3/summary.md`. Scope clarification added (which grid member is judged).
