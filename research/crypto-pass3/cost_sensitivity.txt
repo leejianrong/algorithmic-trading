@@ -1,0 +1,18 @@
+== fee 15 bps/side (round trip 40)
+buy_and_hold        :: Total return: +90.81% Sharpe: 0.55 Max drawdown: 58.28% 
+sma_crossover      --param fast=1 --param slow=50 :: Total return: +247.76% Sharpe: 1.03 Max drawdown: 34.16% 
+filter_with_exits  --param window=50 --param stop_atr=2 :: Total return: +252.75% Sharpe: 1.04 Max drawdown: 33.22% 
+filter_with_exits  --param window=50 --param trail_atr=3 :: Total return: +248.53% Sharpe: 1.10 Max drawdown: 30.28% 
+filter_with_exits  --param window=50 --param max_bars=40 :: Total return: +230.69% Sharpe: 1.13 Max drawdown: 34.16% 
+== fee 33 bps/side (round trip 76)
+buy_and_hold        :: Total return: +126.46% Sharpe: 0.62 Max drawdown: 59.72% 
+sma_crossover      --param fast=1 --param slow=50 :: Total return: +206.05% Sharpe: 0.94 Max drawdown: 35.10% 
+filter_with_exits  --param window=50 --param stop_atr=2 :: Total return: +211.51% Sharpe: 0.95 Max drawdown: 33.94% 
+filter_with_exits  --param window=50 --param trail_atr=3 :: Total return: +209.92% Sharpe: 1.01 Max drawdown: 31.62% 
+filter_with_exits  --param window=50 --param max_bars=40 :: Total return: +189.19% Sharpe: 1.02 Max drawdown: 35.10% 
+== fee 55 bps/side (round trip 120)
+buy_and_hold        :: Total return: +66.00% Sharpe: 0.52 Max drawdown: 51.62% 
+sma_crossover      --param fast=1 --param slow=50 :: Total return: +161.68% Sharpe: 0.83 Max drawdown: 36.23% 
+filter_with_exits  --param window=50 --param stop_atr=2 :: Total return: +167.47% Sharpe: 0.85 Max drawdown: 34.82% 
+filter_with_exits  --param window=50 --param trail_atr=3 :: Total return: +168.40% Sharpe: 0.90 Max drawdown: 33.22% 
+filter_with_exits  --param window=50 --param max_bars=40 :: Total return: +145.35% Sharpe: 0.88 Max drawdown: 36.23% 

@@ -1,0 +1,23 @@
+Market:        crypto_24_7 (365 days x 1440 min/day) — 1d annualizes at 365 bars/year; risk posture: halt re-arms after 30 bar(s)
+
+Walk-forward: strategy=adx_trend symbols=BTC/USD,ETH/USD folds=3 mode=anchored tuned on sharpe
+
+fold 0  IS 2021-01-01..2022-06-05 -> OOS 2022-06-06..2023-11-07  [window=50, adx_period=14, threshold=20]  IS sharpe -0.19 -> OOS sharpe +1.02
+    Sharpe 95% CI: [-0.27, +2.25]  (stationary block bootstrap: 1000 resamples, 60-bar blocks, 519 return periods, seed 20260808)
+      ⚠ the interval straddles zero — this sample cannot distinguish the strategy from having no edge at all; the point estimate is not a finding
+fold 1  IS 2021-01-01..2023-11-07 -> OOS 2023-11-08..2025-04-10  [window=50, adx_period=14, threshold=20]  IS sharpe +0.18 -> OOS sharpe +0.19
+    Sharpe 95% CI: [-1.59, +1.61]  (stationary block bootstrap: 1000 resamples, 60-bar blocks, 519 return periods, seed 20260808)
+      ⚠ the interval straddles zero — this sample cannot distinguish the strategy from having no edge at all; the point estimate is not a finding
+fold 2  IS 2021-01-01..2025-04-10 -> OOS 2025-04-11..2026-09-12  [window=50, adx_period=14, threshold=25]  IS sharpe +0.39 -> OOS sharpe +0.07
+    Sharpe 95% CI: [-1.82, +1.26]  (stationary block bootstrap: 1000 resamples, 60-bar blocks, 519 return periods, seed 20260808)
+      ⚠ the interval straddles zero — this sample cannot distinguish the strategy from having no edge at all; the point estimate is not a finding
+
+OUT-OF-SAMPLE mean sharpe +0.43 (in-sample +0.12; degradation -0.30, retained 345%)
+2/3 fold(s) profitable out of sample — this is the number that counts; the in-sample figures are tuned and always flatter.
+
+Trials:        176 scored; the luckiest skill-free one would show Sharpe +0.96 (observed +0.19)
+Deflated:      P(true Sharpe > that null best) = 0.01
+  ⚠ below 0.95 — after discounting for 176 trial(s), this Sharpe is not distinguishable from the best of that many skill-free runs
+  note: the deflation counts 176 trial(s): 6 from this run plus 170 carried over from earlier logged experiment(s) in the ledger — the spread behind the correction is still estimated from this invocation's trials only (the ledger records counts, not each trial's own Sharpe), so this remains a LOWER BOUND twice over: on the trial count made before the ledger existed, and on the spread of the trials it does carry forward
+
+Wrote walk-forward results to research/crypto-pass3/F4_walkforward.csv
