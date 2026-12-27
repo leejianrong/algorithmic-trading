@@ -1954,3 +1954,11 @@ a gate never reads the week in progress. Pass-3's reversion strategies use it as
 (buy %K < 20, sell %K > 80), each with an optional `gate` that allows **entries** only while the
 weekly trend is up (buy dips in rising markets, never in falling ones); exits ignore the gate.
 `LongOrCash` in `trend_family.py` lost its leading underscore as it is now shared.
+
+## 2026-12-27 — Exit overlay: ATR stop/target, trailing and time exits (ALG-122, ADR-0092)
+
+Built as a wrapper strategy rather than an engine feature, so no engine, broker or sizer code
+changed and existing equity output is untouched by construction. Exits become `TargetWeight(sym, 0)`
+on a completed bar and fill next open. Re-entry on a stateless signal is blocked until the inner
+strategy next says flat (mutation-checked: removing the block fails 2 tests). `filter_with_exits`
+is pass-3's F8 (price above SMA50 plus any exit). Intrabar stop fills are not modelled.
