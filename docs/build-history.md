@@ -1962,3 +1962,10 @@ changed and existing equity output is untouched by construction. Exits become `T
 on a completed bar and fill next open. Re-entry on a stateless signal is blocked until the inner
 strategy next says flat (mutation-checked: removing the block fails 2 tests). `filter_with_exits`
 is pass-3's F8 (price above SMA50 plus any exit). Intrabar stop fills are not modelled.
+
+## 2026-12-27 — Candlestick signals (ALG-123, exploratory)
+
+`doji_reversal`, `engulfing_reversal`, `hammer_reversal`: exact bar-shape definitions in
+`strategies/candles.py`, no free parameters (buy a pattern bar that follows a 3-bar decline, hold 5
+bars). The decline is measured on the bar *before* the pattern: a big green engulfing bar closes above
+the decline by construction, so testing the pattern bar itself could never fire.
