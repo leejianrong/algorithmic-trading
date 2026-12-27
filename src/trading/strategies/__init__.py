@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 from trading.interfaces import Strategy
 from trading.strategies.buy_and_hold import BuyAndHold
+from trading.strategies.candles import DojiReversal, EngulfingReversal, HammerReversal
 from trading.strategies.cross_sectional import CrossSectional
 from trading.strategies.equal_weight import EqualWeight
 from trading.strategies.exit_overlay import FilterWithExits
@@ -34,6 +35,9 @@ STRATEGIES: dict[str, Callable[[], Strategy]] = {
     "trend_following": TrendFollowing,
     "trend_ensemble": TrendEnsemble,
     "ema_cross": EmaCross,
+    "doji_reversal": DojiReversal,
+    "engulfing_reversal": EngulfingReversal,
+    "hammer_reversal": HammerReversal,
     "filter_with_exits": FilterWithExits,
     "bollinger_reversion": BollingerReversion,
     "stochastic_reversion": StochasticReversion,
