@@ -21,7 +21,7 @@ from trading.types import Bar, Order, TargetWeight
 SETTLE = 4
 
 
-class _LongOrCash:
+class LongOrCash:
     """Shared plumbing: per-symbol state flips become target weights."""
 
     history_bars: int
@@ -56,7 +56,7 @@ class _LongOrCash:
         return intents
 
 
-class EmaCross(_LongOrCash):
+class EmaCross(LongOrCash):
     """F1: long while the fast EMA is at or above the slow EMA."""
 
     def __init__(self, fast: int = 20, slow: int = 100, weight: float = 0.95) -> None:
@@ -71,7 +71,7 @@ class EmaCross(_LongOrCash):
         return None if f is None or s is None or len(history) < self.slow else f >= s
 
 
-class MacdCross(_LongOrCash):
+class MacdCross(LongOrCash):
     """F2: long while the MACD line is above its signal line."""
 
     def __init__(
@@ -88,7 +88,7 @@ class MacdCross(_LongOrCash):
         return None if out is None else out[0] > out[1]
 
 
-class DonchianBreakout(_LongOrCash):
+class DonchianBreakout(LongOrCash):
     """F3: enter above the prior ``n``-bar high, exit below the prior ``n//2``-bar low."""
 
     def __init__(self, n: int = 50, weight: float = 0.95) -> None:
@@ -108,7 +108,7 @@ class DonchianBreakout(_LongOrCash):
         return close > entry[1]
 
 
-class AdxTrend(_LongOrCash):
+class AdxTrend(LongOrCash):
     """F4: long while the close is above its SMA and ADX shows a trend (above ``threshold``)."""
 
     def __init__(

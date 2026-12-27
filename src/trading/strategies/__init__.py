@@ -16,6 +16,7 @@ from trading.strategies.cross_sectional import CrossSectional
 from trading.strategies.equal_weight import EqualWeight
 from trading.strategies.mean_reversion import MeanReversion
 from trading.strategies.momentum import Momentum
+from trading.strategies.reversion_family import BollingerReversion, StochasticReversion
 from trading.strategies.sma_crossover import SmaCrossover
 from trading.strategies.trend_ensemble import TrendEnsemble
 from trading.strategies.trend_family import AdxTrend, DonchianBreakout, EmaCross, MacdCross
@@ -32,6 +33,8 @@ STRATEGIES: dict[str, Callable[[], Strategy]] = {
     "trend_following": TrendFollowing,
     "trend_ensemble": TrendEnsemble,
     "ema_cross": EmaCross,
+    "bollinger_reversion": BollingerReversion,
+    "stochastic_reversion": StochasticReversion,
     "macd_cross": MacdCross,
     "donchian_breakout": DonchianBreakout,
     "adx_trend": AdxTrend,
