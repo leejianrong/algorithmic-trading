@@ -1,0 +1,4 @@
+fold,is_start,is_end,oos_start,oos_end,params,is_sharpe,is_total_return,oos_sharpe,oos_total_return,oos_max_drawdown
+0,2021-01-01,2022-06-05,2022-06-06,2023-11-07,"window=50, adx_period=14, threshold=20",-0.1900,-0.200425,1.0186,0.412207,0.216822
+1,2021-01-01,2023-11-07,2023-11-08,2025-04-10,"window=50, adx_period=14, threshold=20",0.1758,0.001189,0.1901,0.016089,0.390132
+2,2021-01-01,2025-04-10,2025-04-11,2026-09-12,"window=50, adx_period=14, threshold=25",0.3851,0.348960,0.0703,-0.005102,0.226859
