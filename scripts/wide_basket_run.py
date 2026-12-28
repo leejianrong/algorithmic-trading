@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run the wide-basket check of the 50-day filter exactly as frozen (ALG-129).
 
-Terms: ``docs/crypto-research-wide-basket-check-2026-12-28.md``. Two trials (W1: 13 coins, W2: the 11
-non-BTC/ETH coins), each a one-member walk-forward sweep recorded in the shared ledger, then pooled
+Terms: ``docs/crypto-research-wide-basket-check-2026-12-28.md``. Two trials (W1: 13 coins, W2:
+the 11 non-BTC/ETH coins), each a one-member walk-forward sweep recorded in the shared ledger, then pooled
 out-of-sample backtests of the filter and of equal-weight buy-and-hold (H0) at the shipped costs and
 at 40/76/120/200 bps round trip, and a descriptive per-coin table. Run under the keys:
 
@@ -19,7 +19,21 @@ from pathlib import Path
 from pass3_run import FROM, LEDGER, POOLED_FROM, ROOT, TO, parse_backtest, parse_sweep
 
 OUT = ROOT / "research" / "crypto-wide-basket"
-W1 = ("BTC", "ETH", "LINK", "LTC", "BCH", "DOGE", "UNI", "BAT", "AAVE", "GRT", "SUSHI", "AVAX", "YFI")
+W1 = (
+    "BTC",
+    "ETH",
+    "LINK",
+    "LTC",
+    "BCH",
+    "DOGE",
+    "UNI",
+    "BAT",
+    "AAVE",
+    "GRT",
+    "SUSHI",
+    "AVAX",
+    "YFI",
+)
 W2 = tuple(c for c in W1 if c not in ("BTC", "ETH"))
 SCOPE_TRIALS = 2
 FILTER = ["--param", "fast=1", "--param", "slow=50"]
@@ -84,7 +98,8 @@ def main() -> int:
         text = run(sweep_cmd(key, coins), args.dry_run)
         (OUT / f"{key}_walkforward.txt").write_text(text)
         lines += [f"## {key} ({len(coins)} coins)", "", f"walk-forward: {parse_sweep(text)}", "",
-                  "| cost (round trip bps) | filter return % | Sharpe | max DD % | H0 return % | H0 Sharpe | H0 max DD % |",
+                  "| cost (round trip bps) | filter return % | Sharpe | max DD % "
+                  "| H0 return % | H0 Sharpe | H0 max DD % |",
                   "|---|---|---|---|---|---|---|"]  # fmt: skip
         for label, fee in COSTS.items():
             f = parse_backtest(run(backtest_cmd("sma_crossover", coins, fee), args.dry_run))

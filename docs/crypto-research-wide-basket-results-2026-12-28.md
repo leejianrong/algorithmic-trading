@@ -27,8 +27,9 @@ Both rows are **killed**. The ledger now counts 221 trials for the deflation.
   is **risk reduction, not edge**: the baskets lose money or barely make any either way, and a
   60-67% drawdown is far outside the 35% bar.
 - The result is **concentrated in BTC and ETH** (descriptive, shipped costs, pooled OOS: BTC +176%,
-  ETH +239%). Seven of the other 11 coins lost money under the filter (LINK, LTC, BCH, BAT, SUSHI,
-  YFI, and BAT's -85% is close to its -81% hold), and LTC, BAT and YFI lost more than half.
+  ETH +239%). Six of the other 11 coins lost money under the filter (LINK, LTC, BCH, BAT, SUSHI, YFI),
+  and LTC, BAT and YFI lost more than half. The filter still beat holding on 9 of the 13 coins,
+  mostly by losing less on coins that fell hard.
 - Cost sensitivity bites hard here: W1 goes from +29% at 40 bps to -39% at 200 bps. The filter
   trades often on choppy alts, and small coins likely cost more than the model's BTC-sized costs.
 - Per-coin rows are descriptive and selected nothing. No coin was added to or dropped from the
