@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Run the wide-basket check of the 50-day filter exactly as frozen (ALG-129).
 
-Terms: ``docs/crypto-research-wide-basket-check-2026-12-28.md``. Two trials (W1: 13 coins, W2:
-the 11 non-BTC/ETH coins), each a one-member walk-forward sweep recorded in the shared ledger, then pooled
-out-of-sample backtests of the filter and of equal-weight buy-and-hold (H0) at the shipped costs and
-at 40/76/120/200 bps round trip, and a descriptive per-coin table. Run under the keys:
+Terms: ``docs/crypto-research-wide-basket-check-2026-12-28.md``. Two trials (W1: 13 coins,
+W2: the 11 non-BTC/ETH coins), each a one-member walk-forward sweep recorded in the shared
+ledger, then pooled out-of-sample backtests of the filter and of equal-weight buy-and-hold (H0)
+at the shipped costs and at 40/76/120/200 bps round trip, and a descriptive per-coin table.
+Run under the keys:
 
     dopbase run algorithmic-trading/crypto -- uv run --no-sync python scripts/wide_basket_run.py
 """
