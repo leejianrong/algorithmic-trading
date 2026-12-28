@@ -2007,3 +2007,9 @@ Both pre-registered rows killed: W1 (13 coins) OOS Sharpe +0.04, beats H0 at shi
 at 120 bps; W2 (11 non-BTC/ETH) OOS Sharpe -0.08. Drawdown cut vs buy-and-hold (60% vs 75%) is risk
 reduction, not edge. Gain concentrated in BTC and ETH. Ledger at 221 trials. Results:
 `docs/crypto-research-wide-basket-results-2026-12-28.md`.
+
+## 2026-12-28 — Hourly trend check drafted (pre-registration, not frozen)
+
+`docs/crypto-research-hourly-check-2026-12-28.md`: 3 trials (hourly SMA filter, 120/480/1200 bars,
+BTC+ETH), 76 bps judged, 40 bps maker case illustrative only, data-density gate first. Awaiting
+Jian's review before merge; nothing run.
