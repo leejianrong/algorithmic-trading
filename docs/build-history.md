@@ -1993,3 +1993,10 @@ retried until a gap-down left room, entering weeks late (+66% to +149% for the s
 `--benchmark` use it. Equity costs keep `INVESTED_WEIGHT` exactly, so equity output is unchanged
 (existing funding tests untouched). Corrected H0 is +90.4%; pass-3 addendum records three verdicts
 that move from killed to inconclusive.
+
+## 2026-12-28 — Wide-basket check of the 50-day filter pre-registered
+
+`docs/crypto-research-wide-basket-check-2026-12-28.md`: 13 coins from `crypto_wide` chosen by a
+mechanical history rule, 2 trials (all 13; the 11 non-BTC/ETH), pass-3 verdict rules, corrected H0,
+200 bps stress added. Nothing run. Forward paper run on BTC+ETH (ALG-128) started the same day
+and is unaffected.
