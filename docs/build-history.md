@@ -2013,3 +2013,9 @@ reduction, not edge. Gain concentrated in BTC and ETH. Ledger at 221 trials. Res
 `docs/crypto-research-hourly-check-2026-12-28.md`: 3 trials (hourly SMA filter, 120/480/1200 bars,
 BTC+ETH), 76 bps judged, 40 bps maker case illustrative only, data-density gate first. Awaiting
 Jian's review before merge; nothing run.
+
+## 2026-12-28 — Hourly trend check run (ALG-130)
+
+Data gate passed (100% dense). All three pre-registered rows killed: SMA 120/480/1200 bars on BTC+ETH
+1h, pooled OOS at 76 bps: -99%, -56%, -14% vs H0 +95%. Even the 40 bps maker case tops out at +57%,
+below H0. Ledger at 233 trials. `docs/crypto-research-hourly-results-2026-12-28.md`.
