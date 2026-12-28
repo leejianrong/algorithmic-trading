@@ -2000,3 +2000,10 @@ that move from killed to inconclusive.
 mechanical history rule, 2 trials (all 13; the 11 non-BTC/ETH), pass-3 verdict rules, corrected H0,
 200 bps stress added. Nothing run. Forward paper run on BTC+ETH (ALG-128) started the same day
 and is unaffected.
+
+## 2026-12-28 — Wide-basket check of the 50-day filter run (ALG-129)
+
+Both pre-registered rows killed: W1 (13 coins) OOS Sharpe +0.04, beats H0 at shipped costs but flips
+at 120 bps; W2 (11 non-BTC/ETH) OOS Sharpe -0.08. Drawdown cut vs buy-and-hold (60% vs 75%) is risk
+reduction, not edge. Gain concentrated in BTC and ETH. Ledger at 221 trials. Results:
+`docs/crypto-research-wide-basket-results-2026-12-28.md`.
