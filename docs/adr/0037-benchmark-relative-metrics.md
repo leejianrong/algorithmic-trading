@@ -270,3 +270,15 @@ the one-bar delay and its rejection printed rather than swallowed.
   may enter, and beyond a few bars the comparison is measurably unfair; the
   summary says which bar it started holding on so a reader can judge, and that is
   the whole of the guarantee.
+
+## Amendment (2026-12-29, ALG-57): a benchmark that entered late is unavailable
+
+The retry (KAN-672) stops a rejected first order stranding the benchmark in cash, but nothing
+bounded how late it could establish, and a late entry makes the curve partly idle cash, which biases
+the paired bootstrap toward the strategy. A benchmark (or diversified baseline) that held nothing
+for more than `max(2, 2% of the bars)` bars past the first fillable one is now **dropped with a
+stderr warning**, through the same path as a benchmark that could not run: the relative figures and
+the paired win rate say the benchmark is absent instead of reporting a number the reader must
+discount. A benchmark inside the allowance, or one that entered on the first opportunity, is
+untouched (backtest output hashed identical on synthetic equity and crypto runs). The report-body
+warning for any entry after bar 1 stays.

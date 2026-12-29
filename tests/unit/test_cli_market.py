@@ -238,14 +238,22 @@ class TestTheCalendarSeam:
     """
 
     @staticmethod
-    def _write_csv(directory: Path, symbol: str, *, base: float) -> None:
-        """A deterministic 60-bar daily series, calendar-independent by construction."""
+    def _write_csv(directory: Path, symbol: str, *, base: float, calm: bool = False) -> None:
+        """A deterministic 60-bar daily series, calendar-independent by construction.
+
+        ``calm`` flattens the path to a few bps a bar. A benchmark that gaps up more than its
+        20 bps of headroom between decision and fill idles for bars and is dropped (ALG-57), so a
+        test that needs a benchmark present must use a series it can enter on the first bar.
+        """
         directory.mkdir(parents=True, exist_ok=True)
         rows = ["ts,open,high,low,close,volume"]
         for i in range(60):
             day = datetime(2021, 1, 4, tzinfo=UTC) + timedelta(days=i)
             # A gentle wave with drift, so returns are neither constant nor monotone.
-            close = base * (1.0 + 0.004 * i + 0.01 * ((i % 7) - 3) / 3.0)
+            if calm:
+                close = base * (1.0 + 0.0001 * i + 0.0005 * ((i % 7) - 3) / 3.0)
+            else:
+                close = base * (1.0 + 0.004 * i + 0.01 * ((i % 7) - 3) / 3.0)
             rows.append(
                 f"{day.date().isoformat()},{close:.4f},{close * 1.01:.4f},"
                 f"{close * 0.99:.4f},{close:.4f},1000000"
@@ -469,7 +477,7 @@ class TestTheCalendarSeam:
         """
         data = tmp_path / "data"
         self._write_csv(data, "AAA", base=100.0)
-        self._write_csv(data, "BBB", base=50.0)
+        self._write_csv(data, "BBB", base=50.0, calm=True)
         equity_out = tmp_path / "equity" / "e.csv"
         crypto_out = tmp_path / "crypto" / "e.csv"
         bench = ["--benchmark", "BBB"]
