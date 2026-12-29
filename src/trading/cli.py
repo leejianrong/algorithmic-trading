@@ -1170,7 +1170,34 @@ def _run_benchmark(
         )
         return None
     _warn_if_benchmark_never_invested(display, bench)
+    idle = _idle_bars_before_entry(bench)
+    if idle > _max_idle_bars(len(bench.equity_curve)):
+        typer.echo(
+            f"warning: benchmark {display} sat in cash for the first {idle} of "
+            f"{len(bench.equity_curve)} bars, so its return is not buy-and-hold over the full "
+            "span; continuing without it rather than print a number to discount (ADR-0037)",
+            err=True,
+        )
+        return None
     return bench
+
+
+#: A benchmark may sit in cash for the first fillable bar only (index 0 places the order, index 1
+#: is the earliest it can hold). Beyond a small allowance the comparison is unfair, because the
+#: strategy was invested while the benchmark was not (ALG-57).
+LATE_ENTRY_MIN_BARS = 2
+LATE_ENTRY_MAX_FRACTION = 0.02
+
+
+def _max_idle_bars(total_bars: int) -> int:
+    """Idle bars tolerated before a benchmark is reported unavailable (2% of span, min 2)."""
+    return max(LATE_ENTRY_MIN_BARS, int(total_bars * LATE_ENTRY_MAX_FRACTION))
+
+
+def _idle_bars_before_entry(bench: BacktestResult) -> int:
+    """Bars past the first fillable one with no position (0 if it never invested: handled apart)."""
+    entered = next((i for i, p in enumerate(bench.equity_curve) if p.exposure > 0.0), None)
+    return 0 if entered is None else max(0, entered - 1)
 
 
 def _warn_if_benchmark_never_invested(symbol: str, bench: BacktestResult) -> None:

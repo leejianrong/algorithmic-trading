@@ -2029,3 +2029,11 @@ amendment). Tests: unit cases plus an engine test with a late-settling broker (6
 bars used to end at 120%); both go red without the fix. Equity and crypto backtest output hashed
 identical before and after. The running forward paper session was not restarted; it picks this up
 on its next start.
+
+## 2026-12-29 — Late-entering benchmarks are dropped (ALG-57)
+
+Decision: yes, a threshold. A benchmark idle for more than `max(2, 2% of bars)` bars past the first
+fillable one is reported unavailable (stderr warning, no benchmark-relative figures or paired
+bootstrap) instead of printing a number to discount. 261 bars tolerates 5; the worst synthetic case
+seen before (7) is now dropped. Healthy runs unchanged (hashed). After ALG-127 the crypto benchmark
+enters on bar 1, so this is the guard against a repeat. ADR-0037 amended.
