@@ -383,7 +383,7 @@ class _SlowFillBroker(SimulatedBroker):
         )
         return held + super().in_flight(symbol)
 
-    def on_bar(self, bars: dict[str, Bar]):  # type: ignore[no-untyped-def,override]
+    def on_bar(self, bars: dict[str, Bar]):  # type: ignore[no-untyped-def]
         ready, self._held = self._held, list(self._pending)
         self._pending = ready
         return super().on_bar(bars)
