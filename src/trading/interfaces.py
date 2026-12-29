@@ -9,6 +9,7 @@ layer needs zero infrastructure.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
@@ -134,6 +135,7 @@ class RiskGuardrails(Protocol):
         order: Order,
         portfolio: Portfolio,
         prices: dict[str, float],
+        in_flight: Callable[[str], float] | None = None,
     ) -> Order | None:
         """Return an accepted (possibly clamped) order, or ``None`` to reject."""
         ...

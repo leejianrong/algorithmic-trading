@@ -450,7 +450,9 @@ class Engine:
         for order in size(
             intents, self._broker.portfolio, state.last_close, self._broker.in_flight
         ):
-            checked = self._guardrails.check(order, self._broker.portfolio, state.last_close)
+            checked = self._guardrails.check(
+                order, self._broker.portfolio, state.last_close, self._broker.in_flight
+            )
             reason = getattr(self._guardrails, "last_reason", None)
             if checked is None:
                 rejection = (order, reason or "rejected by guardrails")

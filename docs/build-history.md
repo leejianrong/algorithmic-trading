@@ -2019,3 +2019,13 @@ Jian's review before merge; nothing run.
 Data gate passed (100% dense). All three pre-registered rows killed: SMA 120/480/1200 bars on BTC+ETH
 1h, pooled OOS at 76 bps: -99%, -56%, -14% vs H0 +95%. Even the 40 bps maker case tops out at +57%,
 below H0. Ledger at 233 trials. `docs/crypto-research-hourly-results-2026-12-28.md`.
+
+## 2026-12-29 — Pre-trade caps count buys parked from earlier bars (ALG-114)
+
+Finding: `Guardrails.check` ignored in-flight orders from earlier bars, so on a slow-fill venue each
+bar saw the cap as empty and the book could exceed it (102% seen live on 12-21). Fix: the check now
+takes the broker's `in_flight` and adds parked buys to the position, gross and sector caps (ADR-0089
+amendment). Tests: unit cases plus an engine test with a late-settling broker (60% + 60% across two
+bars used to end at 120%); both go red without the fix. Equity and crypto backtest output hashed
+identical before and after. The running forward paper session was not restarted; it picks this up
+on its next start.
