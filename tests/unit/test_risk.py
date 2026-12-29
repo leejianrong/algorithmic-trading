@@ -427,3 +427,59 @@ def test_clamp_rounding_to_zero_rejects_instead_of_crashing() -> None:
     prices = {"AAA": 1.0, "BBB": 1.0}
     result = guardrails.check(Order("BBB", Side.BUY, 1.0), portfolio, prices)
     assert result is None  # rejected cleanly, no exception
+
+
+class TestInFlightCountsAgainstGrossCap:
+    """ALG-114: buys parked at the venue from earlier bars are exposure, not nothing.
+
+    The sizer already nets in-flight quantity (ADR-0089); the check read only settled
+    positions plus this bar's own commitments, so each new bar saw the cap as empty.
+    """
+
+    def _guard(self) -> Guardrails:
+        guard = Guardrails(RiskConfig(max_position_pct=1.0, max_gross_exposure=1.0))
+        guard.halted(_portfolio(1_000.0), {"AAA": 10.0, "BBB": 10.0})
+        return guard
+
+    def test_parked_buy_uses_up_gross_room(self) -> None:
+        guard = self._guard()
+        parked = {"AAA": 60.0}  # 60 shares x $10 = $600 working at the venue
+        order = Order("BBB", Side.BUY, 60.0)
+        accepted = guard.check(
+            order,
+            _portfolio(1_000.0),
+            {"AAA": 10.0, "BBB": 10.0},
+            in_flight=lambda s: parked.get(s, 0.0),
+        )
+        assert accepted is not None
+        assert accepted.qty == pytest.approx(40.0)  # $400 of room left, not $600
+        assert guard.last_reason is not None and "gross" in guard.last_reason
+
+    def test_without_in_flight_behaviour_is_unchanged(self) -> None:
+        guard = self._guard()
+        order = Order("BBB", Side.BUY, 60.0)
+        accepted = guard.check(order, _portfolio(1_000.0), {"AAA": 10.0, "BBB": 10.0})
+        assert accepted is not None and accepted.qty == pytest.approx(60.0)
+
+    def test_parked_buy_counts_against_the_symbol_position_cap(self) -> None:
+        guard = Guardrails(RiskConfig(max_position_pct=0.5, max_gross_exposure=10.0))
+        guard.halted(_portfolio(1_000.0), {"AAA": 10.0})
+        parked = {"AAA": 40.0}  # $400 of a $500 position cap already working
+        accepted = guard.check(
+            Order("AAA", Side.BUY, 30.0),
+            _portfolio(1_000.0),
+            {"AAA": 10.0},
+            in_flight=lambda s: parked.get(s, 0.0),
+        )
+        assert accepted is not None and accepted.qty == pytest.approx(10.0)
+
+    def test_parked_sells_do_not_add_room(self) -> None:
+        guard = self._guard()
+        parked = {"AAA": -60.0}  # a working sell is not negative exposure yet
+        accepted = guard.check(
+            Order("BBB", Side.BUY, 120.0),
+            _portfolio(1_000.0),
+            {"AAA": 10.0, "BBB": 10.0},
+            in_flight=lambda s: parked.get(s, 0.0),
+        )
+        assert accepted is not None and accepted.qty == pytest.approx(100.0)

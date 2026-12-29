@@ -33,3 +33,13 @@ A, ALG-43), so no duplicate is created and any slow-fill venue is covered.
   suppressed duplicates.
 - Partial fills are netted at the requested quantity, not the unfilled remainder; the
   difference is corrected on the next bar once the order settles.
+
+## Amendment (2026-12-29, ALG-114): the pre-trade check counts them too
+
+The sizer netted in-flight quantity but `RiskGuardrails.check` read only settled positions plus
+this bar's own commitments, so a buy parked from an earlier bar was invisible to the position,
+gross and sector caps. On the 12-21 live session the book sat at 101-102% against a 100% cap.
+`check(..., in_flight=...)` now adds parked **buy** quantity from earlier bars to each cap
+(sells add no room). This bar's own accepted orders are netted out of it, because once submitted
+they are in `in_flight` *and* in the committed tally. Backtest equity and crypto output is
+byte-identical (hashed before and after): the simulated queue is empty at decision time.

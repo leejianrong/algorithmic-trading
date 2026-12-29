@@ -347,3 +347,62 @@ def test_scripted_drawdown_halts_new_entries_but_allows_the_exit() -> None:
     # The exit still went through: the SELL filled and the position is flat.
     assert any(fill.side is Side.SELL for _, fill in result.fills), "exit should be allowed"
     assert result.final_portfolio.position("AAA").qty == pytest.approx(0.0)
+
+
+class _OneSymbolPerBar:
+    """Bar 1 targets the first symbol, bar 2 the second: a book built across bars (ALG-114)."""
+
+    def __init__(self, symbols: list[str], weight: float) -> None:
+        self._symbols = symbols
+        self._weight = weight
+        self._bar = 0
+
+    def on_bar(
+        self,
+        ts: datetime,
+        bars: dict[str, Bar],
+        context: StrategyContext,
+    ) -> list[Order | TargetWeight]:
+        if self._bar >= len(self._symbols):
+            return []
+        symbol = self._symbols[self._bar]
+        self._bar += 1
+        return [TargetWeight(symbol, self._weight)]
+
+
+class _SlowFillBroker(SimulatedBroker):
+    """Holds each order for one extra bar, like a venue that settles late."""
+
+    def __init__(self, portfolio: Portfolio) -> None:
+        super().__init__(portfolio, _ZERO_COST)
+        self._held: list[Order] = []
+
+    def in_flight(self, symbol: str) -> float:
+        held = sum(
+            o.qty if o.side is Side.BUY else -o.qty for o in self._held if o.symbol == symbol
+        )
+        return held + super().in_flight(symbol)
+
+    def on_bar(self, bars: dict[str, Bar]):  # type: ignore[no-untyped-def,override]
+        ready, self._held = self._held, list(self._pending)
+        self._pending = ready
+        return super().on_bar(bars)
+
+
+def test_buys_parked_on_earlier_bars_count_against_the_gross_cap() -> None:
+    # 60% in AAA on bar 1, 60% in BBB on bar 2. AAA has not settled when BBB is checked, so
+    # settled-only exposure reads 0 and both pass, ending at 120% against a 100% cap.
+    bars = [_bar(s, d, o=100, c=100) for s in ("AAA", "BBB") for d in (1, 2, 3, 4, 5)]
+    guardrails = Guardrails(
+        RiskConfig(max_gross_exposure=1.0, max_position_pct=1.0, max_drawdown_pct=1.0)
+    )
+    result = Engine(FakeAdapter(bars), _SlowFillBroker(Portfolio(cash=1_000.0)), guardrails).run(
+        _OneSymbolPerBar(["AAA", "BBB"], weight=0.6),
+        ["AAA", "BBB"],
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 1, 5, tzinfo=UTC),
+    )
+
+    assert any("gross exposure cap" in reason for _, _, reason in result.clamps)
+    final_gross = result.final_portfolio.gross_exposure({"AAA": 100.0, "BBB": 100.0})
+    assert final_gross <= 1.0 + 1e-6

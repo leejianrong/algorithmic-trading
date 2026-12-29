@@ -49,6 +49,7 @@ a constant ``1.0`` and every path behaves exactly as before.
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Callable
 from dataclasses import replace
 from math import sqrt
 
@@ -328,8 +329,13 @@ class Guardrails:
         order: Order,
         portfolio: Portfolio,
         prices: dict[str, float],
+        in_flight: Callable[[str], float] | None = None,
     ) -> Order | None:
         """Return an accepted (possibly clamped) order, or ``None`` to reject.
+
+        ``in_flight(symbol)`` is the signed quantity submitted and unsettled (ADR-0089). Its
+        buy side is exposure the pre-trade portfolio does not show yet, so it counts against
+        the position, gross and sector caps exactly as this bar's own commitments do (ALG-114).
 
         While halted, only exits pass; new entries and increases are rejected.
         Otherwise buys are clamped down to the tighter of the per-symbol position
@@ -365,12 +371,25 @@ class Guardrails:
             for s, p in portfolio.positions.items()
             if abs(p.qty) > SHARE_EPS and s in prices
         )
+        # Buys parked at the venue from earlier bars: only the buy side adds exposure. This
+        # bar's own accepted orders are already in ``in_flight`` once submitted and already
+        # in the committed tally, so they are netted out here rather than counted twice.
+        parked: dict[str, float] = {}
+        if in_flight is not None:
+            for s in prices:
+                q = in_flight(s) - self._committed_qty.get(s, 0.0)
+                if q > SHARE_EPS:
+                    parked[s] = q
+        current_gross += sum(q * prices[s] for s, q in parked.items())
         # Room left under each cap, in shares of this symbol — net of what this
         # bar's earlier orders have already committed (they queue, so the pre-trade
         # portfolio above doesn't yet reflect them). Equity stays the pre-trade
         # snapshot as the denominator, consistent with sizing.
         committed_qty = self._committed_qty.get(order.symbol, 0.0)
-        allowed_position = self._config.max_position_pct * equity / price - pos.qty - committed_qty
+        parked_qty = parked.get(order.symbol, 0.0)
+        allowed_position = (
+            self._config.max_position_pct * equity / price - pos.qty - parked_qty - committed_qty
+        )
         # Volatility targeting scales only the gross cap (ADR-0015); the per-symbol
         # position cap is a concentration limit and stays fixed. The scale is 1.0
         # whenever targeting is off, so this term is unchanged in that case.
@@ -388,7 +407,7 @@ class Guardrails:
                 abs(p.market_value(prices[s]))
                 for s, p in portfolio.positions.items()
                 if abs(p.qty) > SHARE_EPS and s in prices and self._sector_of(s)[0] == sector
-            )
+            ) + sum(q * prices[s] for s, q in parked.items() if self._sector_of(s)[0] == sector)
             allowed_sector = (
                 self._config.max_sector_exposure * equity - current_sector - committed_sector
             ) / price
