@@ -2037,3 +2037,13 @@ fillable one is reported unavailable (stderr warning, no benchmark-relative figu
 bootstrap) instead of printing a number to discount. 261 bars tolerates 5; the worst synthetic case
 seen before (7) is now dropped. Healthy runs unchanged (hashed). After ALG-127 the crypto benchmark
 enters on bar 1, so this is the guard against a repeat. ADR-0037 amended.
+
+## 2026-12-30 — small-account rules (ALG-113, ALG-115)
+
+- ALG-113: `make paper-preflight` fails a margin or shorting-enabled account; the divergence
+  verdict opens with a `FAILURE` line when the venue fills an order the model rejected;
+  `docs/pc-host.md` gains "Account setup". The 12-21 COST sell divergence was most likely a
+  pre-market venue fill before the model's first priceable bar. The `crypto` account is
+  multiplier 1, shorting off.
+- ALG-115: `docs/small-account-rules-2026-12-30.md`. Cash-account and settlement rules for
+  equities were not found in Alpaca's docs and are listed as open.

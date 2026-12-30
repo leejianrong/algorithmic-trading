@@ -52,6 +52,24 @@ Rotating a key means re-running `dopbase secret set` and restarting the session.
 test pins it (`test_alpaca_real_client_guards.py`); do not point it at a live account
 without a new decision.
 
+## Account setup (ALG-113)
+
+Use a **cash account**: margin multiplier 1, shorting off. A margin account lets the
+broker fill buys the engine's own model rejects for cash. On 2026-12-21 three equity buys
+(GOOGL, AMZN, AAPL) filled that way and cash went to -$2,117, which a live $500-$1,000
+account would have refused, so the paper result flattered it. `make paper-preflight` now
+fails on a margin or shorting-enabled account (`buying power` line), and the divergence
+report opens its verdict with a `FAILURE` line if the venue ever fills an order the model
+rejected. The `crypto` paper account (created 2026-12-28, $1,000) reports multiplier 1 and
+shorting off. Alpaca sets this when the account is created, so a fresh account is the fix
+for a margin one.
+
+The one other 12-21 divergence, a COST sell the model said it did not hold, was most
+likely a measurement artifact (inferred from the row timestamps, not reproduced): the
+sell was parked overnight and the venue filled it at 13:30, before the first bar the model
+could price COST on (14:30), so the model replayed it against a book the live fill had
+already emptied. The live side did what it should.
+
 ## Running a session
 
 Use the existing, tested path: `make paper-preflight`, then `make paper-live`

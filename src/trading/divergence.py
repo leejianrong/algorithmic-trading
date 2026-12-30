@@ -1202,6 +1202,18 @@ def render_report(
 
 
 def _verdict(summary: DivergenceSummary) -> str:
+    """The cost verdict, led by a failure line when the venue filled what the model refused."""
+    verdict = _cost_verdict(summary)
+    if summary.live_only_fills == 0:
+        return verdict
+    return (
+        f"  FAILURE: {summary.live_only_fills} order(s) filled at the venue that the model "
+        "rejected, usually for cash. A margin account fills buys a cash account would "
+        "refuse, so this run's results flatter a small live account (ALG-113).\n" + verdict
+    )
+
+
+def _cost_verdict(summary: DivergenceSummary) -> str:
     """State plainly whether the sample can support a claim about the cost model."""
     if summary.comparable == 0:
         return (

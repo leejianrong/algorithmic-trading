@@ -5,7 +5,7 @@ The "Before you start" list in ``docs/monday-divergence-run.md``, automated. It
 places no orders, cancels nothing, and changes nothing at the venue: every call
 below is a GET. Run it with ``make paper-preflight``.
 
-Two of the five checks cannot go through :class:`trading.data.alpaca_client.AlpacaClient`
+Three of the six checks cannot go through :class:`trading.data.alpaca_client.AlpacaClient`
 because the seam has neither call: there is no ``list_orders`` and no market
 clock. Widening the seam is an ADR-0017 decision and a live *run* does not need
 either, so this operator script reads them from the SDK directly. That is
@@ -89,6 +89,40 @@ def _account_and_positions(results: list[Check]) -> None:
         results.append(Check(PASS, "positions", "0 open (account is flat)"))
 
 
+def buying_power_check(multiplier: float, shorting_enabled: bool) -> Check:
+    """Pass only a cash account: no margin, no shorting (ALG-113).
+
+    A margin account fills buys the engine's own model rejects for cash (12-21:
+    cash went to -$2,117), so paper results flatter a live $500-$1,000 account.
+    """
+    if multiplier == 1 and not shorting_enabled:
+        return Check(PASS, "buying power", "cash account: margin multiplier 1, shorting off")
+    return Check(
+        FAIL,
+        "buying power",
+        f"margin multiplier {multiplier:g}, shorting {'on' if shorting_enabled else 'off'} -- "
+        "the venue will fill buys the model rejects for cash; use a cash account "
+        "(docs/pc-host.md, 'Account setup')",
+    )
+
+
+def _buying_power(results: list[Check]) -> None:
+    """Margin multiplier and shorting flag -- SDK read, for the same reason as the orders."""
+    from alpaca.trading.client import TradingClient
+
+    try:
+        client = TradingClient(
+            os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"], paper=True
+        )
+        account = client.get_account()
+        multiplier = float(account.multiplier)
+        shorting = bool(account.shorting_enabled)
+    except Exception as exc:  # any failure here means "cannot confirm"
+        results.append(Check(FAIL, "buying power", f"could not read the account: {exc!r}"))
+        return
+    results.append(buying_power_check(multiplier, shorting))
+
+
 def _open_orders(results: list[Check]) -> None:
     """Working orders at the venue -- read straight from the SDK; see the module docstring."""
     from alpaca.trading.client import TradingClient
@@ -150,12 +184,14 @@ def main() -> int:
     ready = _credentials(results) and ready
     if ready:
         _account_and_positions(results)
+        _buying_power(results)
         _open_orders(results)
         _market_clock(results)
     else:
         results.append(
             Check(SKIP, "account", "not checked -- needs the alpaca extra and credentials")
         )
+        results.append(Check(SKIP, "buying power", "not checked -- same reason"))
         results.append(Check(SKIP, "working orders", "not checked -- same reason"))
         results.append(Check(SKIP, "market clock", "not checked -- same reason"))
 
