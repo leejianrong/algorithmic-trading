@@ -41,6 +41,7 @@ from trading.divergence import (
     Settlement,
     ShadowBroker,
     divergence_rows,
+    divergence_to_dict,
     render_report,
     summarize,
     write_divergence_csv,
@@ -787,3 +788,33 @@ class TestReferenceStaleness:
         (row,) = divergence_rows([record])
         assert row["reference_ts"] == ""
         assert row["reference_lag_seconds"] == ""
+
+
+class TestVenueFillsWhatTheModelRefused:
+    """ALG-113: a margin account spends cash the book does not have, and the report says so."""
+
+    @staticmethod
+    def _record(model: Settlement) -> FillDivergence:
+        return FillDivergence(
+            order=Order("AAA", Side.BUY, qty=1),
+            submitted_at=START,
+            submitted_ts=START,
+            reference_price=100.0,
+            reference_ts=START,
+            live=Settlement(OUTCOME_FILLED, price=100.0, qty=1.0),
+            shadow=model,
+        )
+
+    def test_a_live_fill_the_model_rejected_is_a_failure_line(self) -> None:
+        records = [
+            self._record(Settlement(OUTCOME_REJECTED, reason="insufficient cash: need 5, have 1"))
+        ]
+        summary = summarize(records)
+        assert "FAILURE: 1 order(s) filled at the venue that the model rejected" in render_report(
+            summary, records
+        )
+        assert "FAILURE" in divergence_to_dict(summary, records)["verdict"]
+
+    def test_matching_outcomes_print_no_failure_line(self) -> None:
+        records = [self._record(Settlement(OUTCOME_FILLED, price=100.0, qty=1.0))]
+        assert "FAILURE" not in render_report(summarize(records), records)
