@@ -2047,3 +2047,9 @@ enters on bar 1, so this is the guard against a repeat. ADR-0037 amended.
   multiplier 1, shorting off.
 - ALG-115: `docs/small-account-rules-2026-12-30.md`. Cash-account and settlement rules for
   equities were not found in Alpaca's docs and are listed as open.
+
+## 2026-12-30 — Dockerfile removed (ALG-99)
+
+The Dockerfile and `.dockerignore` (KAN-683, #112) were built for the DigitalOcean plan,
+which the always-on PC host replaced. Nothing ran from them or referenced them. Deleted by
+Jian's decision; git history keeps them.
